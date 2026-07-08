@@ -1,6 +1,5 @@
 import { Role } from "@prisma/client";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
@@ -22,10 +21,6 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
   const [currentUser, params] = await Promise.all([requireUser(), searchParams]);
   const groups = await getBudgetGroupsForUser(currentUser);
   const canManageUsers = currentUser.role === Role.SUPERUSER;
-
-  if (!params?.error && !params?.groupDeleted && groups.length === 1) {
-    redirect(`/budget/groups/${groups[0].id}`);
-  }
 
   return (
     <main className="app-shell">
