@@ -32,7 +32,7 @@ function redirectWithError(path: string, error: unknown): never {
 }
 
 export async function loginAction(formData: FormData) {
-  const username = getString(formData, "username");
+  const username = getString(formData, "username").trim();
   const password = getString(formData, "password");
 
   if (!username || !password) {
@@ -47,6 +47,7 @@ export async function loginAction(formData: FormData) {
     redirect("/login?error=Invalid%20username%20or%20password.");
   }
 
+  await destroySession();
   await createSession(user.id);
   redirect("/budget");
 }

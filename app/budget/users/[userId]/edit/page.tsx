@@ -8,6 +8,7 @@ import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,9 @@ export default async function EditUserPage({ params, searchParams }: EditUserPag
         </div>
       </section>
 
-      {urlParams?.error ? <div className="message message-error">{urlParams.error}</div> : null}
+      {parseUrlSearchParam(urlParams?.error) ? (
+        <div className="message message-error">{parseUrlSearchParam(urlParams?.error)}</div>
+      ) : null}
 
       <section className="section section-tight">
         <article className="card form-card">

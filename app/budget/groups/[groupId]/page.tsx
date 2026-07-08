@@ -17,7 +17,7 @@ import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput } from "@/lib/budget";
-import { parseTransactionAmountSearch, parseTransactionDescriptionSearch, parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit } from "@/lib/transaction-pagination";
+import { parseTransactionAmountSearch, parseTransactionDescriptionSearch, parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit, parseUrlSearchParam } from "@/lib/transaction-pagination";
 import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
 export const dynamic = "force-dynamic";
@@ -244,11 +244,13 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
         </div>
       </section>
 
-      {urlParams?.error ? <div className="message message-error">{urlParams.error}</div> : null}
-      {urlParams?.created ? <div className="message">Transaction added.</div> : null}
-      {urlParams?.updated ? <div className="message">Transaction updated.</div> : null}
-      {urlParams?.createdGroup ? <div className="message">Budget group created.</div> : null}
-      {urlParams?.deleted ? <div className="message">Transaction deleted.</div> : null}
+      {parseUrlSearchParam(urlParams?.error) ? (
+        <div className="message message-error">{parseUrlSearchParam(urlParams?.error)}</div>
+      ) : null}
+      {parseUrlSearchParam(urlParams?.created) ? <div className="message">Transaction added.</div> : null}
+      {parseUrlSearchParam(urlParams?.updated) ? <div className="message">Transaction updated.</div> : null}
+      {parseUrlSearchParam(urlParams?.createdGroup) ? <div className="message">Budget group created.</div> : null}
+      {parseUrlSearchParam(urlParams?.deleted) ? <div className="message">Transaction deleted.</div> : null}
 
       <section className="group-summary-widget">
         <SummaryMetricCard

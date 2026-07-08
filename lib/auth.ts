@@ -101,7 +101,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       await prisma.session.delete({ where: { id: session.id } });
     }
 
-    store.delete(sessionCookieName);
     return null;
   }
 

@@ -1,4 +1,5 @@
 import { Role } from "@prisma/client";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import {
   defaultTransactionPageLimit,
@@ -324,7 +325,7 @@ export async function requireBudgetGroupAccess(groupId: string, user: BudgetActo
   });
 
   if (!group) {
-    throw new Error("You do not have access to this budget group.");
+    redirect(`/budget?error=${encodeURIComponent("You do not have access to this budget group.")}`);
   }
 
   return group;

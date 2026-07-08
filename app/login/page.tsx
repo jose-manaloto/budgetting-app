@@ -4,6 +4,7 @@ import { Icon } from "@/app/icons";
 import { SubmitButton } from "@/app/SubmitButton";
 import { ThemeToggle } from "@/app/ThemeToggle";
 import { getCurrentUser } from "@/lib/auth";
+import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <h1>Sign in</h1>
         <p>Use the account created by the super user. There is no public registration route.</p>
 
-        {params?.error ? <div className="message message-error">{params.error}</div> : null}
+        {parseUrlSearchParam(params?.error) ? (
+          <div className="message message-error">{parseUrlSearchParam(params?.error)}</div>
+        ) : null}
 
         <form action={loginAction}>
           <label>

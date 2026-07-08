@@ -10,6 +10,7 @@ import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatCurrency, getBudgetGroupsForUser, getMonthlyOverviewForUser } from "@/lib/budget";
 import { prisma } from "@/lib/db";
+import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -75,8 +76,10 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
         </div>
       </section>
 
-      {params?.error ? <div className="message message-error">{params.error}</div> : null}
-      {params?.groupDeleted ? <div className="message">Budget group deleted.</div> : null}
+      {parseUrlSearchParam(params?.error) ? (
+        <div className="message message-error">{parseUrlSearchParam(params?.error)}</div>
+      ) : null}
+      {parseUrlSearchParam(params?.groupDeleted) ? <div className="message">Budget group deleted.</div> : null}
 
       <section className="section section-tight">
         <article className="hero-card month-widget" aria-label="This month summary">

@@ -2,10 +2,13 @@
 
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import { createTransactionAction, updateTransactionAction } from "@/app/actions";
+import { DescriptionField } from "@/app/budget/DescriptionField";
 import { ReceiptScanner } from "@/app/budget/ReceiptScanner";
+import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
+import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
 type SplitUser = {
   id: string;
@@ -76,6 +79,7 @@ export function AddTransactionForm({
   const [clientError, setClientError] = useState<string | null>(null);
   const [receiptItems, setReceiptItems] = useState(transaction?.receiptItems ?? "");
   const amountRef = useRef<HTMLInputElement>(null);
+  const userToneById = useMemo(() => buildUserToneMap(users.map((user) => user.id)), [users]);
 
   function updateSplitTotal(form: HTMLFormElement) {
     const { total, hasInvalidValue } = readSplitTotal(users, form);
@@ -111,15 +115,7 @@ export function AddTransactionForm({
       <input name="groupId" type="hidden" value={groupId} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
       {transaction ? <input name="transactionId" type="hidden" value={transaction.id} /> : null}
-      <label>
-        Description
-        <input
-          name="description"
-          placeholder="Rent, power, groceries"
-          required
-          defaultValue={transaction?.description}
-        />
-      </label>
+      <DescriptionField defaultValue={transaction?.description} />
       <div className="receipt-items-field">
         <div className="receipt-items-header">
           <span>Receipt items</span>
@@ -171,30 +167,56 @@ export function AddTransactionForm({
         </select>
       </label>
 
-      <div className="split-grid">
+      <section className="split-grid" aria-labelledby="split-grid-title">
         <div className="split-grid-header">
-          <strong>Splits</strong>
-          <span className={`split-total ${splitsAreValid ? "split-total-valid" : "split-total-invalid"}`}>
-            Total: {splitTotal}%
+          <div>
+            <h3 className="split-grid-title" id="split-grid-title">
+              Splits
+            </h3>
+            <p className="split-grid-subtitle">Assign whole-number percentages that total 100%.</p>
+          </div>
+          <span
+            className={`split-total-badge ${splitsAreValid ? "split-total-valid" : "split-total-invalid"}`.trim()}
+          >
+            {splitTotal}%
           </span>
         </div>
-        {users.map((user) => (
-          <div className="split-row" key={user.id}>
-            <span>{user.username}</span>
-            <input name="splitUserId" type="hidden" value={user.id} />
-            <input
-              aria-label={`${user.username} percentage`}
-              name={`split-${user.id}`}
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              defaultValue={user.defaultPercentage}
-              required
-            />
+
+        <div className="split-progress" aria-hidden="true">
+          <div
+            className={`split-progress-bar ${
+              splitsAreValid ? "split-progress-valid" : splitTotal > 100 ? "split-progress-invalid" : ""
+            }`.trim()}
+            style={{ width: `${Math.min(Math.max(splitTotal, 0), 100)}%` }}
+          />
+        </div>
+
+        <div className="split-grid-table">
+          <div className="split-grid-columns">
+            <span>Member</span>
+            <span>Share</span>
           </div>
-        ))}
-      </div>
+          {users.map((user) => (
+            <div className="split-row" key={user.id}>
+              <UserSplitPill tone={getUserPillTone(user.id, userToneById)}>{user.username}</UserSplitPill>
+              <input name="splitUserId" type="hidden" value={user.id} />
+              <div className="split-percent-field">
+                <input
+                  aria-label={`${user.username} percentage`}
+                  name={`split-${user.id}`}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  defaultValue={user.defaultPercentage}
+                  required
+                />
+                <span className="split-percent-suffix">%</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {clientError ? <div className="message message-error">{clientError}</div> : null}
       {!clientError && !splitsAreValid ? (

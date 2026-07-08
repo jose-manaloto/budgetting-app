@@ -7,6 +7,7 @@ import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { getBudgetGroupMembers } from "@/lib/budget";
+import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -55,9 +56,11 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
         </div>
       </section>
 
-      {urlParams?.error ? <div className="message message-error">{urlParams.error}</div> : null}
-      {urlParams?.memberAdded ? <div className="message">Member added.</div> : null}
-      {urlParams?.memberRemoved ? <div className="message">Member removed.</div> : null}
+      {parseUrlSearchParam(urlParams?.error) ? (
+        <div className="message message-error">{parseUrlSearchParam(urlParams?.error)}</div>
+      ) : null}
+      {parseUrlSearchParam(urlParams?.memberAdded) ? <div className="message">Member added.</div> : null}
+      {parseUrlSearchParam(urlParams?.memberRemoved) ? <div className="message">Member removed.</div> : null}
 
       <section className="grid-two section">
         <article className="card">

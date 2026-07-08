@@ -27,17 +27,17 @@ const confettiPieces = Array.from({ length: 48 }, (_, index) => ({
   drift: ((index % 9) - 4) * 16
 }));
 
-function ToggleButton({ allPaid }: { allPaid: boolean }) {
+function ToggleButton({ allPaid, error }: { allPaid: boolean; error?: string }) {
   const { pending } = useFormStatus();
   const label = allPaid ? "Mark all unpaid" : "Mark all paid";
 
   return (
     <button
       aria-busy={pending}
-      aria-label={label}
+      aria-label={error ? `${label}: ${error}` : label}
       className={`icon-button ${allPaid ? "icon-button-danger" : "icon-button-success"}`.trim()}
       disabled={pending}
-      title={label}
+      title={error ?? label}
       type="submit"
     >
       {pending ? <span className="button-spinner" aria-hidden="true" /> : allPaid ? <UnpaidAllMarkIcon /> : <PaidAllIcon />}
@@ -87,7 +87,7 @@ export function ToggleTransactionPaidForm({ groupId, transactionId, allPaid }: T
         <input name="groupId" type="hidden" value={groupId} />
         <input name="transactionId" type="hidden" value={transactionId} />
         <input name="isPaid" type="hidden" value={allPaid ? "false" : "true"} />
-        <ToggleButton allPaid={allPaid} />
+        <ToggleButton allPaid={allPaid} error={state.error} />
       </form>
       {confetti}
     </>

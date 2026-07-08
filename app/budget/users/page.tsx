@@ -8,6 +8,7 @@ import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -60,9 +61,11 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         </div>
       </section>
 
-      {params?.error ? <div className="message message-error">{params.error}</div> : null}
-      {params?.created ? <div className="message">User created.</div> : null}
-      {params?.updated ? <div className="message">User updated.</div> : null}
+      {parseUrlSearchParam(params?.error) ? (
+        <div className="message message-error">{parseUrlSearchParam(params?.error)}</div>
+      ) : null}
+      {parseUrlSearchParam(params?.created) ? <div className="message">User created.</div> : null}
+      {parseUrlSearchParam(params?.updated) ? <div className="message">User updated.</div> : null}
 
       <section className="section">
         <article className="card">

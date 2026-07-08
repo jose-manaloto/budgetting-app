@@ -6,9 +6,9 @@ export const transactionFilters = ["all", "unpaid", "paid"] as const;
 export type TransactionFilter = (typeof transactionFilters)[number];
 export const defaultTransactionFilter: TransactionFilter = "all";
 
-type SearchParamValue = string | string[] | undefined;
+export type SearchParamValue = string | string[] | undefined;
 
-function parseSearchParam(value: SearchParamValue) {
+export function parseUrlSearchParam(value: SearchParamValue) {
   if (Array.isArray(value)) {
     return value[0]?.trim() ?? "";
   }
@@ -17,7 +17,7 @@ function parseSearchParam(value: SearchParamValue) {
 }
 
 export function parseTransactionPageLimit(value: SearchParamValue): TransactionPageLimit {
-  const parsed = Number(parseSearchParam(value));
+  const parsed = Number(parseUrlSearchParam(value));
 
   if (parsed === 5 || parsed === 10) {
     return parsed;
@@ -27,7 +27,7 @@ export function parseTransactionPageLimit(value: SearchParamValue): TransactionP
 }
 
 export function parseTransactionPage(value: SearchParamValue) {
-  const parsed = Number(parseSearchParam(value));
+  const parsed = Number(parseUrlSearchParam(value));
 
   if (!Number.isInteger(parsed) || parsed < 1) {
     return 1;
@@ -37,7 +37,7 @@ export function parseTransactionPage(value: SearchParamValue) {
 }
 
 export function parseTransactionFilter(value: SearchParamValue): TransactionFilter {
-  const normalized = parseSearchParam(value);
+  const normalized = parseUrlSearchParam(value);
 
   if (normalized === "unpaid" || normalized === "paid") {
     return normalized;
@@ -47,11 +47,11 @@ export function parseTransactionFilter(value: SearchParamValue): TransactionFilt
 }
 
 export function parseTransactionDescriptionSearch(value: SearchParamValue) {
-  return parseSearchParam(value);
+  return parseUrlSearchParam(value);
 }
 
 export function parseTransactionAmountSearch(value: SearchParamValue) {
-  return parseSearchParam(value);
+  return parseUrlSearchParam(value);
 }
 
 type GroupBudgetHrefOptions = {
