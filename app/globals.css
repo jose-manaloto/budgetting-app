@@ -1282,6 +1282,10 @@ input[type="checkbox"] {
   margin-bottom: 1rem;
 }
 
+#transaction-list {
+  scroll-margin-top: 1rem;
+}
+
 .transaction-pagination-bottom {
   margin-top: 1rem;
   margin-bottom: 0;

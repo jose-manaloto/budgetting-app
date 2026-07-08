@@ -8,6 +8,7 @@ type LoadingLinkProps = {
   children: ReactNode;
   className?: string;
   href: string;
+  scroll?: boolean;
 };
 
 function normalizeHref(href: string) {
@@ -21,7 +22,7 @@ function getCurrentHref(pathname: string, searchParams: { toString(): string }) 
   return query ? `${pathname}?${query}` : pathname;
 }
 
-export function LoadingLink({ children, className, href }: LoadingLinkProps) {
+export function LoadingLink({ children, className, href, scroll = true }: LoadingLinkProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -44,7 +45,14 @@ export function LoadingLink({ children, className, href }: LoadingLinkProps) {
   }
 
   return (
-    <Link className={className} href={href} onClick={onClick} aria-disabled={isLoading} aria-busy={isLoading}>
+    <Link
+      className={className}
+      href={href}
+      onClick={onClick}
+      scroll={scroll}
+      aria-disabled={isLoading}
+      aria-busy={isLoading}
+    >
       {isLoading ? <span className="button-spinner" aria-hidden="true" /> : children}
     </Link>
   );

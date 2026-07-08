@@ -114,7 +114,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
           totalPages={overview.transactionPagination.totalPages}
         />
         {overview.transactions.length > 0 ? (
-          <table className="table transaction-table">
+          <table className="table transaction-table" id="transaction-list">
             <thead>
               <tr>
                 <th>For</th>

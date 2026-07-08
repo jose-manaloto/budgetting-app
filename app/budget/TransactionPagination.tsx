@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent } from "react";
+import { type FormEvent, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
@@ -35,15 +35,30 @@ export function TransactionPagination({
   placement = "top"
 }: TransactionPaginationProps) {
   const router = useRouter();
+  const hasMountedRef = useRef(false);
   const listOptions = { limit, filter, description: descriptionSearch, amount: amountSearch };
   const hasSearch = Boolean(descriptionSearch || amountSearch);
+  const listStateKey = `${page}|${limit}|${filter}|${descriptionSearch}|${amountSearch}`;
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+
+    document.getElementById("transaction-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [listStateKey]);
+
+  function navigateToList(href: string) {
+    router.push(href, { scroll: false });
+  }
 
   function onLimitChange(nextLimit: TransactionPageLimit) {
     if (nextLimit === limit) {
       return;
     }
 
-    router.push(buildGroupBudgetHref(groupId, { ...listOptions, limit: nextLimit, page: 1 }));
+    navigateToList(buildGroupBudgetHref(groupId, { ...listOptions, limit: nextLimit, page: 1 }));
   }
 
   function onFilterChange(nextFilter: TransactionFilter) {
@@ -51,7 +66,7 @@ export function TransactionPagination({
       return;
     }
 
-    router.push(buildGroupBudgetHref(groupId, { ...listOptions, filter: nextFilter, page: 1 }));
+    navigateToList(buildGroupBudgetHref(groupId, { ...listOptions, filter: nextFilter, page: 1 }));
   }
 
   function onSearchSubmit(event: FormEvent<HTMLFormElement>) {
@@ -60,7 +75,7 @@ export function TransactionPagination({
     const description = String(formData.get("description") ?? "").trim();
     const amount = String(formData.get("amount") ?? "").trim();
 
-    router.push(
+    navigateToList(
       buildGroupBudgetHref(groupId, {
         ...listOptions,
         description,
@@ -71,7 +86,7 @@ export function TransactionPagination({
   }
 
   function onClearSearch() {
-    router.push(
+    navigateToList(
       buildGroupBudgetHref(groupId, {
         limit,
         filter,
@@ -164,6 +179,7 @@ export function TransactionPagination({
               <LoadingLink
                 className="button button-secondary button-small"
                 href={buildGroupBudgetHref(groupId, { ...listOptions, page: page - 1 })}
+                scroll={false}
               >
                 <Icon name="back" />
                 Previous
@@ -180,6 +196,7 @@ export function TransactionPagination({
               <LoadingLink
                 className="button button-secondary button-small"
                 href={buildGroupBudgetHref(groupId, { ...listOptions, page: page + 1 })}
+                scroll={false}
               >
                 Next
               </LoadingLink>
