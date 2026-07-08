@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { deleteTransactionAction } from "@/app/actions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 
 type DeleteTransactionFormProps = {
   groupId: string;
@@ -51,10 +52,10 @@ export function DeleteTransactionForm({ groupId, transactionId, description }: D
           <form action={deleteTransactionAction}>
             <input name="groupId" type="hidden" value={groupId} />
             <input name="transactionId" type="hidden" value={transactionId} />
-            <button className="button button-danger" type="submit">
+            <SubmitButton className="button button-danger" loadingText="Deleting...">
               <Icon name="trash" />
               Delete
-            </button>
+            </SubmitButton>
           </form>
         </div>
       </div>

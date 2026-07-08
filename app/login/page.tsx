@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { loginAction } from "@/app/actions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -36,10 +37,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Password
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
-          <button className="button" type="submit">
+          <SubmitButton loadingText="Signing in...">
             <Icon name="login" />
             Sign in
-          </button>
+          </SubmitButton>
         </form>
       </section>
     </main>

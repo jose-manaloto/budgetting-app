@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createUserAction, logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +34,10 @@ export default async function NewUserPage({ searchParams }: NewUserPageProps) {
             Dashboard
           </Link>
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -71,10 +72,10 @@ export default async function NewUserPage({ searchParams }: NewUserPageProps) {
               </select>
             </label>
             <div className="row-actions">
-              <button className="button" type="submit">
+              <SubmitButton loadingText="Creating...">
                 <Icon name="add" />
                 Create user
-              </button>
+              </SubmitButton>
               <Link className="button button-secondary" href="/budget/users">
                 <Icon name="cancel" />
                 Cancel

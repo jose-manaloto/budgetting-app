@@ -259,7 +259,7 @@ export async function createBudgetGroup(input: {
   createdByUserId: string;
   memberIds: string[];
 }) {
-  const uniqueMemberIds = Array.from(new Set([input.createdByUserId, ...input.memberIds]));
+  const uniqueMemberIds = Array.from(new Set(input.memberIds));
 
   return prisma.budgetGroup.create({
     data: {
@@ -272,6 +272,14 @@ export async function createBudgetGroup(input: {
         }))
       }
     }
+  });
+}
+
+export async function deleteBudgetGroup(groupId: string, actor: BudgetActor) {
+  await requireBudgetGroupAccess(groupId, actor);
+
+  return prisma.budgetGroup.delete({
+    where: { id: groupId }
   });
 }
 

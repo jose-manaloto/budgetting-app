@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createBudgetGroupAction, logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -40,10 +41,10 @@ export default async function NewGroupPage({ searchParams }: NewGroupPageProps) 
             Groups
           </Link>
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -77,10 +78,10 @@ export default async function NewGroupPage({ searchParams }: NewGroupPageProps) 
             </div>
 
             <div className="row-actions">
-              <button className="button" type="submit">
+              <SubmitButton loadingText="Creating...">
                 <Icon name="add" />
                 Create group
-              </button>
+              </SubmitButton>
               <Link className="button button-secondary" href="/budget">
                 <Icon name="cancel" />
                 Cancel

@@ -5,6 +5,7 @@ import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatCurrency, getBudgetOverview } from "@/lib/budget";
 
@@ -46,10 +47,10 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
             </Link>
           ) : null}
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -88,7 +89,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
             <h2>Transactions</h2>
             <Link className="button button-small" href={`/budget/groups/${groupId}/transactions/new`}>
               <Icon name="add" />
-              Add transaction
+              Add
             </Link>
           </div>
           {overview.transactions.length === 0 ? (

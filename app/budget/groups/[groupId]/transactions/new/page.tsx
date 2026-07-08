@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createTransactionAction, logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { getBudgetOverview } from "@/lib/budget";
 
@@ -51,10 +52,10 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
             </Link>
           ) : null}
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -121,10 +122,10 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
               </div>
 
               <div className="row-actions">
-                <button className="button" type="submit">
+                <SubmitButton loadingText="Adding...">
                   <Icon name="add" />
                   Add transaction
-                </button>
+                </SubmitButton>
                 <Link className="button button-secondary" href={`/budget/groups/${groupId}`}>
                   <Icon name="cancel" />
                   Cancel

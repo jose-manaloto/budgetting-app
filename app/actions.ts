@@ -8,6 +8,7 @@ import {
   addBudgetGroupMember,
   createBudgetUser,
   createBudgetGroup,
+  deleteBudgetGroup,
   createTransaction,
   deleteTransaction,
   dollarsToCents,
@@ -162,6 +163,10 @@ export async function createBudgetGroupAction(formData: FormData) {
       throw new Error("Group name must be at least 2 characters.");
     }
 
+    if (memberIds.length === 0) {
+      throw new Error("Choose at least one group member.");
+    }
+
     const group = await createBudgetGroup({
       name,
       createdByUserId: user.id,
@@ -174,6 +179,24 @@ export async function createBudgetGroupAction(formData: FormData) {
 
   revalidatePath("/budget");
   redirect(`/budget/groups/${groupId}?createdGroup=1`);
+}
+
+export async function deleteBudgetGroupAction(formData: FormData) {
+  const user = await requireSuperUser();
+  const groupId = getString(formData, "groupId");
+
+  try {
+    if (!groupId) {
+      throw new Error("Choose a group to delete.");
+    }
+
+    await deleteBudgetGroup(groupId, user);
+  } catch (error) {
+    redirectWithError("/budget", error);
+  }
+
+  revalidatePath("/budget");
+  redirect("/budget?groupDeleted=1");
 }
 
 export async function addBudgetGroupMemberAction(formData: FormData) {

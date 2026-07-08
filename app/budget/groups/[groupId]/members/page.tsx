@@ -3,6 +3,7 @@ import Link from "next/link";
 import { addBudgetGroupMemberAction, logoutAction, removeBudgetGroupMemberAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { getBudgetGroupMembers } from "@/lib/budget";
 
@@ -40,10 +41,10 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
             Global users
           </Link>
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -78,10 +79,10 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
                   ))}
                 </select>
               </label>
-              <button className="button" type="submit">
+              <SubmitButton loadingText="Adding...">
                 <Icon name="add" />
                 Add member
-              </button>
+              </SubmitButton>
             </form>
           )}
         </article>
@@ -109,9 +110,9 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
                     <form action={removeBudgetGroupMemberAction}>
                       <input name="groupId" type="hidden" value={groupId} />
                       <input name="userId" type="hidden" value={member.userId} />
-                      <button className="button button-secondary button-small" type="submit">
+                      <SubmitButton className="button button-secondary button-small" loadingText="Removing...">
                         Remove
-                      </button>
+                      </SubmitButton>
                     </form>
                   </td>
                 </tr>

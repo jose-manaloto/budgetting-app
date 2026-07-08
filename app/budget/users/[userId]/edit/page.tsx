@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { logoutAction, updateUserAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -50,10 +51,10 @@ export default async function EditUserPage({ params, searchParams }: EditUserPag
             Dashboard
           </Link>
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -89,10 +90,10 @@ export default async function EditUserPage({ params, searchParams }: EditUserPag
               </select>
             </label>
             <div className="row-actions">
-              <button className="button" type="submit">
+              <SubmitButton loadingText="Updating...">
                 <Icon name="save" />
                 Update user
-              </button>
+              </SubmitButton>
               <Link className="button button-secondary" href="/budget/users">
                 <Icon name="cancel" />
                 Cancel

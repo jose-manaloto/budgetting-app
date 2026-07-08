@@ -1,8 +1,11 @@
 import { Role } from "@prisma/client";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
+import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
 import { Icon } from "@/app/icons";
+import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { getBudgetGroupsForUser } from "@/lib/budget";
 
@@ -19,6 +22,10 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
   const [currentUser, params] = await Promise.all([requireUser(), searchParams]);
   const groups = await getBudgetGroupsForUser(currentUser);
   const canManageUsers = currentUser.role === Role.SUPERUSER;
+
+  if (!params?.error && !params?.groupDeleted && groups.length === 1) {
+    redirect(`/budget/groups/${groups[0].id}`);
+  }
 
   return (
     <main className="app-shell">
@@ -41,10 +48,10 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
             </>
           ) : null}
           <form action={logoutAction}>
-            <button className="button button-small" type="submit">
+            <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
               Logout
-            </button>
+            </SubmitButton>
           </form>
         </AppHeaderActions>
       </header>
@@ -100,13 +107,20 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
                           Open
                         </Link>
                         {canManageUsers ? (
-                          <Link
-                            className="button button-secondary button-small"
-                            href={`/budget/groups/${group.id}/members`}
-                          >
-                            <Icon name="users" />
-                            Members
-                          </Link>
+                          <>
+                            <Link
+                              className="button button-secondary button-small"
+                              href={`/budget/groups/${group.id}/members`}
+                            >
+                              <Icon name="users" />
+                              Members
+                            </Link>
+                            <DeleteGroupForm
+                              groupId={group.id}
+                              name={group.name}
+                              transactionCount={group._count.transactions}
+                            />
+                          </>
                         ) : null}
                       </div>
                     </td>
