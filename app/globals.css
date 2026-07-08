@@ -226,6 +226,13 @@ main {
   align-items: center;
 }
 
+.row-actions-divider {
+  width: 1px;
+  height: 1.35rem;
+  background: var(--border);
+  flex: 0 0 auto;
+}
+
 .button {
   display: inline-flex;
   align-items: center;

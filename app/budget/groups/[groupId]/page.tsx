@@ -168,21 +168,24 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                         allPaid={transaction.splits.every((split) => split.isPaid)}
                       />
                       {isUnpaid ? (
-                        <EditTransactionModal
-                          currentUserId={currentUser.id}
-                          description={transaction.description}
-                          groupId={groupId}
-                          groupName={overview.group.name}
-                          transaction={{
-                            id: transaction.id,
-                            description: transaction.description,
-                            receiptItems: transaction.receiptItems,
-                            amount: centsToAmountInput(transaction.amountCents),
-                            transactionDate: getAucklandDateInputValue(transaction.transactionDate),
-                            paidByUserId: transaction.paidByUserId
-                          }}
-                          users={editUsers}
-                        />
+                        <>
+                          <EditTransactionModal
+                            currentUserId={currentUser.id}
+                            description={transaction.description}
+                            groupId={groupId}
+                            groupName={overview.group.name}
+                            transaction={{
+                              id: transaction.id,
+                              description: transaction.description,
+                              receiptItems: transaction.receiptItems,
+                              amount: centsToAmountInput(transaction.amountCents),
+                              transactionDate: getAucklandDateInputValue(transaction.transactionDate),
+                              paidByUserId: transaction.paidByUserId
+                            }}
+                            users={editUsers}
+                          />
+                          <span aria-hidden="true" className="row-actions-divider" />
+                        </>
                       ) : null}
                       <DeleteTransactionForm
                         groupId={groupId}
