@@ -6,8 +6,18 @@ export const transactionFilters = ["all", "unpaid", "paid"] as const;
 export type TransactionFilter = (typeof transactionFilters)[number];
 export const defaultTransactionFilter: TransactionFilter = "all";
 
-export function parseTransactionPageLimit(value: string | undefined): TransactionPageLimit {
-  const parsed = Number(value);
+type SearchParamValue = string | string[] | undefined;
+
+function parseSearchParam(value: SearchParamValue) {
+  if (Array.isArray(value)) {
+    return value[0]?.trim() ?? "";
+  }
+
+  return value?.trim() ?? "";
+}
+
+export function parseTransactionPageLimit(value: SearchParamValue): TransactionPageLimit {
+  const parsed = Number(parseSearchParam(value));
 
   if (parsed === 5 || parsed === 10) {
     return parsed;
@@ -16,8 +26,8 @@ export function parseTransactionPageLimit(value: string | undefined): Transactio
   return defaultTransactionPageLimit;
 }
 
-export function parseTransactionPage(value: string | undefined) {
-  const parsed = Number(value);
+export function parseTransactionPage(value: SearchParamValue) {
+  const parsed = Number(parseSearchParam(value));
 
   if (!Number.isInteger(parsed) || parsed < 1) {
     return 1;
@@ -26,21 +36,38 @@ export function parseTransactionPage(value: string | undefined) {
   return parsed;
 }
 
-export function parseTransactionFilter(value: string | undefined): TransactionFilter {
-  if (value === "unpaid" || value === "paid") {
-    return value;
+export function parseTransactionFilter(value: SearchParamValue): TransactionFilter {
+  const normalized = parseSearchParam(value);
+
+  if (normalized === "unpaid" || normalized === "paid") {
+    return normalized;
   }
 
   return defaultTransactionFilter;
 }
 
-export function buildGroupBudgetHref(
-  groupId: string,
-  options: { page?: number; limit?: TransactionPageLimit; filter?: TransactionFilter } = {}
-) {
+export function parseTransactionDescriptionSearch(value: SearchParamValue) {
+  return parseSearchParam(value);
+}
+
+export function parseTransactionAmountSearch(value: SearchParamValue) {
+  return parseSearchParam(value);
+}
+
+type GroupBudgetHrefOptions = {
+  page?: number;
+  limit?: TransactionPageLimit;
+  filter?: TransactionFilter;
+  description?: string;
+  amount?: string;
+};
+
+export function buildGroupBudgetHref(groupId: string, options: GroupBudgetHrefOptions = {}) {
   const page = options.page ?? 1;
   const limit = options.limit ?? defaultTransactionPageLimit;
   const filter = options.filter ?? defaultTransactionFilter;
+  const description = options.description?.trim() ?? "";
+  const amount = options.amount?.trim() ?? "";
   const params = new URLSearchParams();
 
   if (limit !== defaultTransactionPageLimit) {
@@ -49,6 +76,14 @@ export function buildGroupBudgetHref(
 
   if (filter !== defaultTransactionFilter) {
     params.set("filter", filter);
+  }
+
+  if (description) {
+    params.set("description", description);
+  }
+
+  if (amount) {
+    params.set("amount", amount);
   }
 
   if (page > 1) {

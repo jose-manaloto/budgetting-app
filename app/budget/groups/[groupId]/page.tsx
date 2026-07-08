@@ -17,7 +17,7 @@ import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput } from "@/lib/budget";
-import { parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit } from "@/lib/transaction-pagination";
+import { parseTransactionAmountSearch, parseTransactionDescriptionSearch, parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit } from "@/lib/transaction-pagination";
 import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
 export const dynamic = "force-dynamic";
@@ -27,14 +27,16 @@ type GroupBudgetPageProps = {
     groupId: string;
   }>;
   searchParams?: Promise<{
-    created?: string;
-    createdGroup?: string;
-    deleted?: string;
-    error?: string;
-    updated?: string;
-    page?: string;
-    limit?: string;
-    filter?: string;
+    created?: string | string[];
+    createdGroup?: string | string[];
+    deleted?: string | string[];
+    error?: string | string[];
+    updated?: string | string[];
+    page?: string | string[];
+    limit?: string | string[];
+    filter?: string | string[];
+    description?: string | string[];
+    amount?: string | string[];
   }>;
 };
 
@@ -43,7 +45,15 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
   const page = parseTransactionPage(urlParams?.page);
   const limit = parseTransactionPageLimit(urlParams?.limit);
   const filter = parseTransactionFilter(urlParams?.filter);
-  const overview = await getBudgetOverview(groupId, currentUser, { page, limit, filter });
+  const descriptionSearch = parseTransactionDescriptionSearch(urlParams?.description);
+  const amountSearch = parseTransactionAmountSearch(urlParams?.amount);
+  const overview = await getBudgetOverview(groupId, currentUser, {
+    page,
+    limit,
+    filter,
+    descriptionSearch,
+    amountSearch
+  });
   const canManageGroup = currentUser.role === Role.SUPERUSER;
   const userToneById = buildUserToneMap(overview.users.map((user) => user.id));
 
@@ -94,6 +104,8 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
           />
         </div>
         <TransactionPagination
+          amountSearch={overview.transactionPagination.amountSearch}
+          descriptionSearch={overview.transactionPagination.descriptionSearch}
           groupId={groupId}
           filter={overview.transactionPagination.filter}
           limit={overview.transactionPagination.limit}
@@ -185,6 +197,17 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
             </tbody>
           </table>
         ) : null}
+        <TransactionPagination
+          amountSearch={overview.transactionPagination.amountSearch}
+          descriptionSearch={overview.transactionPagination.descriptionSearch}
+          groupId={groupId}
+          filter={overview.transactionPagination.filter}
+          limit={overview.transactionPagination.limit}
+          page={overview.transactionPagination.page}
+          placement="bottom"
+          total={overview.transactionPagination.total}
+          totalPages={overview.transactionPagination.totalPages}
+        />
       </article>
     </section>
   );

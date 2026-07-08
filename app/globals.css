@@ -1101,12 +1101,34 @@ input[type="checkbox"] {
 }
 
 .transaction-pagination {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.transaction-pagination-bottom {
+  margin-top: 1rem;
+  margin-bottom: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.transaction-search {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem 1.25rem;
-  margin-bottom: 1rem;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.transaction-search-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: min(16rem, 100%);
+  font-weight: 800;
+}
+
+.transaction-search-field input {
+  min-height: 2.5rem;
 }
 
 .transaction-pagination-summary {

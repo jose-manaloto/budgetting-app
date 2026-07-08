@@ -1,5 +1,6 @@
 "use client";
 
+import { type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
@@ -15,8 +16,11 @@ type TransactionPaginationProps = {
   page: number;
   limit: TransactionPageLimit;
   filter: TransactionFilter;
+  descriptionSearch: string;
+  amountSearch: string;
   total: number;
   totalPages: number;
+  placement?: "top" | "bottom";
 };
 
 export function TransactionPagination({
@@ -24,11 +28,15 @@ export function TransactionPagination({
   page,
   limit,
   filter,
+  descriptionSearch,
+  amountSearch,
   total,
-  totalPages
+  totalPages,
+  placement = "top"
 }: TransactionPaginationProps) {
   const router = useRouter();
-  const listOptions = { limit, filter };
+  const listOptions = { limit, filter, description: descriptionSearch, amount: amountSearch };
+  const hasSearch = Boolean(descriptionSearch || amountSearch);
 
   function onLimitChange(nextLimit: TransactionPageLimit) {
     if (nextLimit === limit) {
@@ -46,14 +54,81 @@ export function TransactionPagination({
     router.push(buildGroupBudgetHref(groupId, { ...listOptions, filter: nextFilter, page: 1 }));
   }
 
+  function onSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const description = String(formData.get("description") ?? "").trim();
+    const amount = String(formData.get("amount") ?? "").trim();
+
+    router.push(
+      buildGroupBudgetHref(groupId, {
+        ...listOptions,
+        description,
+        amount,
+        page: 1
+      })
+    );
+  }
+
+  function onClearSearch() {
+    router.push(
+      buildGroupBudgetHref(groupId, {
+        limit,
+        filter,
+        page: 1
+      })
+    );
+  }
+
   const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
   const rangeEnd = Math.min(page * limit, total);
   const filterLabel = filter === "unpaid" ? "unpaid" : filter === "paid" ? "paid" : "";
-  const emptyMessage =
-    filter === "unpaid" ? "No unpaid transactions" : filter === "paid" ? "No paid transactions" : "No transactions";
+  const emptyMessage = hasSearch
+    ? "No transactions match your search"
+    : filter === "unpaid"
+      ? "No unpaid transactions"
+      : filter === "paid"
+        ? "No paid transactions"
+        : "No transactions";
 
   return (
-    <div className="transaction-pagination">
+    <div className={`transaction-pagination ${placement === "bottom" ? "transaction-pagination-bottom" : ""}`.trim()}>
+      {placement === "top" ? (
+        <form
+          className="transaction-search"
+          key={`${descriptionSearch}|${amountSearch}`}
+          onSubmit={onSearchSubmit}
+        >
+          <label className="transaction-search-field">
+            <span className="muted">Description</span>
+            <input
+              name="description"
+              placeholder="Search description or receipt items"
+              type="search"
+              defaultValue={descriptionSearch}
+            />
+          </label>
+          <label className="transaction-search-field">
+            <span className="muted">Amount</span>
+            <input
+              name="amount"
+              inputMode="decimal"
+              placeholder="120.50"
+              defaultValue={amountSearch}
+            />
+          </label>
+          <button className="button button-secondary button-small" type="submit">
+            Search
+          </button>
+          {hasSearch ? (
+            <button className="button button-secondary button-small" type="button" onClick={onClearSearch}>
+              <Icon name="cancel" />
+              Clear
+            </button>
+          ) : null}
+        </form>
+      ) : null}
+
       <p className="muted transaction-pagination-summary">
         {total === 0
           ? emptyMessage

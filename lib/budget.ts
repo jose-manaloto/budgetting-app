@@ -1,6 +1,12 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { defaultTransactionPageLimit, type TransactionFilter, type TransactionPageLimit } from "@/lib/transaction-pagination";
+import {
+  defaultTransactionPageLimit,
+  parseTransactionAmountSearch,
+  parseTransactionDescriptionSearch,
+  type TransactionFilter,
+  type TransactionPageLimit
+} from "@/lib/transaction-pagination";
 import { formatReceiptItems } from "@/lib/receipt-ocr";
 
 type BudgetActor = {
@@ -39,6 +45,55 @@ function transactionFilterWhere(groupId: string, filter: TransactionFilter) {
   }
 
   return { groupId };
+}
+
+function parseAmountSearchToCents(value: string) {
+  const normalized = value.trim().replace(/^NZ\$/i, "").replace(/^\$/, "").replace(/,/g, "");
+
+  if (!normalized) {
+    return null;
+  }
+
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+    return null;
+  }
+
+  const [dollars, cents = ""] = normalized.split(".");
+  return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
+}
+
+function buildTransactionWhere(
+  groupId: string,
+  filter: TransactionFilter,
+  descriptionSearch: string,
+  amountSearch: string
+) {
+  const clauses: Record<string, unknown>[] = [transactionFilterWhere(groupId, filter)];
+
+  if (descriptionSearch) {
+    clauses.push({
+      OR: [
+        { description: { contains: descriptionSearch, mode: "insensitive" } },
+        {
+          AND: [
+            { receiptItems: { not: null } },
+            { receiptItems: { contains: descriptionSearch, mode: "insensitive" } }
+          ]
+        }
+      ]
+    });
+  }
+
+  const amountCents = parseAmountSearchToCents(amountSearch);
+  if (amountCents !== null) {
+    clauses.push({ amountCents });
+  }
+
+  if (clauses.length === 1) {
+    return clauses[0];
+  }
+
+  return { AND: clauses };
 }
 
 export function dollarsToCents(amount: string) {
@@ -278,13 +333,21 @@ export async function requireBudgetGroupAccess(groupId: string, user: BudgetActo
 export async function getBudgetOverview(
   groupId: string,
   user: BudgetActor,
-  options: { page?: number; limit?: TransactionPageLimit; filter?: TransactionFilter } = {}
+  options: {
+    page?: number;
+    limit?: TransactionPageLimit;
+    filter?: TransactionFilter;
+    descriptionSearch?: string;
+    amountSearch?: string;
+  } = {}
 ) {
   const group = await requireBudgetGroupAccess(groupId, user);
   const requestedPage = options.page ?? 1;
   const limit = options.limit ?? defaultTransactionPageLimit;
   const filter = options.filter ?? "all";
-  const transactionWhere = transactionFilterWhere(groupId, filter);
+  const descriptionSearch = parseTransactionDescriptionSearch(options.descriptionSearch);
+  const amountSearch = parseTransactionAmountSearch(options.amountSearch);
+  const transactionWhere = buildTransactionWhere(groupId, filter, descriptionSearch, amountSearch);
   const transactionCount = await prisma.transaction.count({ where: transactionWhere });
   const totalPages = Math.max(1, Math.ceil(transactionCount / limit));
   const page = Math.min(requestedPage, totalPages);
@@ -440,6 +503,8 @@ export async function getBudgetOverview(
       page,
       limit,
       filter,
+      descriptionSearch,
+      amountSearch,
       total: transactionCount,
       totalPages
     }
