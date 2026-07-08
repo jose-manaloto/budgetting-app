@@ -4,6 +4,7 @@ import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
 import { Icon } from "@/app/icons";
+import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { getBudgetGroupsForUser } from "@/lib/budget";
@@ -32,14 +33,14 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
           <span className="muted">Signed in as {currentUser.username}</span>
           {canManageUsers ? (
             <>
-              <Link className="button button-secondary button-small" href="/budget/groups/new">
+              <LoadingLink className="button button-secondary button-small" href="/budget/groups/new">
                 <Icon name="add" />
                 New group
-              </Link>
-              <Link className="button button-secondary button-small" href="/budget/users">
+              </LoadingLink>
+              <LoadingLink className="button button-secondary button-small" href="/budget/users">
                 <Icon name="users" />
                 Manage users
-              </Link>
+              </LoadingLink>
             </>
           ) : null}
           <form action={logoutAction}>
@@ -69,7 +70,7 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
             {canManageUsers ? (
               <Link className="button button-small" href="/budget/groups/new">
                 <Icon name="add" />
-                New group
+                New
               </Link>
             ) : null}
           </div>
@@ -97,19 +98,19 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
                     <td data-label="Created by">{group.createdBy.username}</td>
                     <td data-label="Action">
                       <div className="row-actions">
-                        <Link className="button button-secondary button-small" href={`/budget/groups/${group.id}`}>
+                        <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${group.id}`}>
                           <Icon name="dashboard" />
                           Open
-                        </Link>
+                        </LoadingLink>
                         {canManageUsers ? (
                           <>
-                            <Link
+                            <LoadingLink
                               className="button button-secondary button-small"
                               href={`/budget/groups/${group.id}/members`}
                             >
                               <Icon name="users" />
                               Members
-                            </Link>
+                            </LoadingLink>
                             <DeleteGroupForm
                               groupId={group.id}
                               name={group.name}

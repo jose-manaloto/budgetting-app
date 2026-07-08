@@ -3,6 +3,7 @@ import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -40,10 +41,10 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         </Link>
         <AppHeaderActions>
           <span className="muted">Signed in as {currentUser.username}</span>
-          <Link className="button button-secondary button-small" href="/budget">
+          <LoadingLink className="button button-secondary button-small" href="/budget">
             <Icon name="dashboard" />
             Dashboard
-          </Link>
+          </LoadingLink>
           <form action={logoutAction}>
             <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
@@ -94,10 +95,10 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                   </td>
                   <td>{user.createdAt.toLocaleDateString("en-NZ")}</td>
                   <td>
-                    <Link className="button button-secondary button-small" href={`/budget/users/${user.id}/edit`}>
+                    <LoadingLink className="button button-secondary button-small" href={`/budget/users/${user.id}/edit`}>
                       <Icon name="edit" />
                       Edit
-                    </Link>
+                    </LoadingLink>
                   </td>
                 </tr>
               ))}

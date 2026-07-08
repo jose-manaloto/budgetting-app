@@ -14,10 +14,14 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
+    "db:migrate:local": "dotenv -e .env.local -- prisma migrate dev",
+    "db:seed:local": "dotenv -e .env.local -- prisma db seed",
+    "db:migrate:prod": "dotenv -e .env.production.local -- prisma migrate deploy",
+    "db:seed:prod": "dotenv -e .env.production.local -- prisma db seed",
     "prisma:generate": "prisma generate",
-    "prisma:validate": "prisma validate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "prisma db seed"
+    "prisma:validate": "dotenv -e .env.local -- prisma validate",
+    "prisma:migrate": "npm run db:migrate:local",
+    "prisma:seed": "npm run db:seed:local"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
@@ -33,6 +37,7 @@
     "@types/pg": "^8.20.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "dotenv-cli": "^11.0.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.2.10",
     "prisma": "^7.8.0",

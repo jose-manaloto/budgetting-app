@@ -5,6 +5,7 @@ import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
 import { Icon } from "@/app/icons";
+import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatAucklandDate, formatCurrency, getBudgetOverview } from "@/lib/budget";
@@ -36,15 +37,15 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
         </Link>
         <AppHeaderActions>
           <span className="muted">Signed in as {currentUser.username}</span>
-          <Link className="button button-secondary button-small" href="/budget">
+          <LoadingLink className="button button-secondary button-small" href="/budget">
             <Icon name="back" />
             Groups
-          </Link>
+          </LoadingLink>
           {canManageGroup ? (
-            <Link className="button button-secondary button-small" href={`/budget/groups/${groupId}/members`}>
+            <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${groupId}/members`}>
               <Icon name="users" />
               Members
-            </Link>
+            </LoadingLink>
           ) : null}
           <form action={logoutAction}>
             <SubmitButton className="button button-small" loadingText="Logging out...">

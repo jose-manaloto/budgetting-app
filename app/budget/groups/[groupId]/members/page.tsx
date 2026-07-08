@@ -3,6 +3,7 @@ import Link from "next/link";
 import { addBudgetGroupMemberAction, logoutAction, removeBudgetGroupMemberAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { getBudgetGroupMembers } from "@/lib/budget";
@@ -32,14 +33,14 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
         </Link>
         <AppHeaderActions>
           <span className="muted">Signed in as {currentUser.username}</span>
-          <Link className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
+          <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
             <Icon name="back" />
             Group
-          </Link>
-          <Link className="button button-secondary button-small" href="/budget/users">
+          </LoadingLink>
+          <LoadingLink className="button button-secondary button-small" href="/budget/users">
             <Icon name="users" />
             Global users
-          </Link>
+          </LoadingLink>
           <form action={logoutAction}>
             <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />

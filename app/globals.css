@@ -170,9 +170,11 @@ main {
   transform: translateY(0);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled="true"] {
   cursor: wait;
   opacity: 0.78;
+  pointer-events: none;
   transform: none;
 }
 

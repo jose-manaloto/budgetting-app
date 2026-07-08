@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { logoutAction, updateUserAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -42,14 +43,14 @@ export default async function EditUserPage({ params, searchParams }: EditUserPag
         </Link>
         <AppHeaderActions>
           <span className="muted">Signed in as {currentUser.username}</span>
-          <Link className="button button-secondary button-small" href="/budget/users">
+          <LoadingLink className="button button-secondary button-small" href="/budget/users">
             <Icon name="users" />
             Current users
-          </Link>
-          <Link className="button button-secondary button-small" href="/budget">
+          </LoadingLink>
+          <LoadingLink className="button button-secondary button-small" href="/budget">
             <Icon name="dashboard" />
             Dashboard
-          </Link>
+          </LoadingLink>
           <form action={logoutAction}>
             <SubmitButton className="button button-small" loadingText="Logging out...">
               <Icon name="logout" />
@@ -94,10 +95,10 @@ export default async function EditUserPage({ params, searchParams }: EditUserPag
                 <Icon name="save" />
                 Update user
               </SubmitButton>
-              <Link className="button button-secondary" href="/budget/users">
+              <LoadingLink className="button button-secondary" href="/budget/users">
                 <Icon name="cancel" />
                 Cancel
-              </Link>
+              </LoadingLink>
             </div>
           </form>
         </article>

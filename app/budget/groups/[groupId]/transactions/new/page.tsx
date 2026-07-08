@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createTransactionAction, logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
+import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { getAucklandDateInputValue, getBudgetOverview } from "@/lib/budget";
@@ -41,15 +42,15 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
         </Link>
         <AppHeaderActions>
           <span className="muted">Signed in as {currentUser.username}</span>
-          <Link className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
+          <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
             <Icon name="back" />
             Group
-          </Link>
+          </LoadingLink>
           {canManageGroup ? (
-            <Link className="button button-secondary button-small" href={`/budget/groups/${groupId}/members`}>
+            <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${groupId}/members`}>
               <Icon name="users" />
               Members
-            </Link>
+            </LoadingLink>
           ) : null}
           <form action={logoutAction}>
             <SubmitButton className="button button-small" loadingText="Logging out...">
@@ -130,10 +131,10 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
                   <Icon name="add" />
                   Add transaction
                 </SubmitButton>
-                <Link className="button button-secondary" href={`/budget/groups/${groupId}`}>
+                <LoadingLink className="button button-secondary" href={`/budget/groups/${groupId}`}>
                   <Icon name="cancel" />
                   Cancel
-                </Link>
+                </LoadingLink>
               </div>
             </form>
           )}
