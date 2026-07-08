@@ -132,7 +132,7 @@ export function DescriptionField({ defaultValue = "" }: DescriptionFieldProps) {
   return (
     <div className="description-combobox" ref={containerRef}>
       <label>
-        Description
+        For
         <input
           ref={inputRef}
           aria-autocomplete="list"

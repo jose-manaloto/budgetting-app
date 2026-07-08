@@ -117,7 +117,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
           <table className="table transaction-table">
             <thead>
               <tr>
-                <th>Description</th>
+                <th>For</th>
                 <th>Date</th>
                 <th>Amount</th>
                 <th>Paid by</th>
@@ -136,7 +136,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
 
                 return (
                 <tr key={transaction.id}>
-                  <td data-label="Description">
+                  <td data-label="For">
                     <strong>{transaction.description}</strong>
                     {transaction.receiptItems ? <ReceiptItemsNote items={transaction.receiptItems} /> : null}
                     <br />

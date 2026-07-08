@@ -100,7 +100,7 @@ export function TransactionPagination({
           onSubmit={onSearchSubmit}
         >
           <label className="transaction-search-field">
-            <span className="muted">Description</span>
+            <span className="muted">For</span>
             <input
               name="description"
               placeholder="Search description or receipt items"
