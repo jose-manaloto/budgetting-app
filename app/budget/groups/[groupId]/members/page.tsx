@@ -1,5 +1,5 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
+import { Brand } from "@/app/Brand";
 import { addBudgetGroupMemberAction, logoutAction, removeBudgetGroupMemberAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
@@ -28,11 +28,8 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href={`/budget/groups/${groupId}`}>
-          Budgetting
-        </Link>
+        <Brand href={`/budget/groups/${groupId}`} />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
             <Icon name="back" />
             Group

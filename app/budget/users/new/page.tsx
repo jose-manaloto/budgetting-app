@@ -1,5 +1,5 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
+import { Brand } from "@/app/Brand";
 import { createUserAction, logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
@@ -16,16 +16,13 @@ type NewUserPageProps = {
 };
 
 export default async function NewUserPage({ searchParams }: NewUserPageProps) {
-  const [currentUser, params] = await Promise.all([requireSuperUser(), searchParams]);
+  const [, params] = await Promise.all([requireSuperUser(), searchParams]);
 
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href="/budget">
-          Budgetting
-        </Link>
+        <Brand href="/budget" />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href="/budget/users">
             <Icon name="users" />
             Current users

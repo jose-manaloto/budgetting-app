@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
-import { createTransactionAction, logoutAction } from "@/app/actions";
+import { AddTransactionForm } from "@/app/budget/AddTransactionForm";
+import { Brand } from "@/app/Brand";
+import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
@@ -37,11 +38,8 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href={`/budget/groups/${groupId}`}>
-          Budgetting
-        </Link>
+        <Brand href={`/budget/groups/${groupId}`} />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
             <Icon name="back" />
             Group
@@ -76,67 +74,16 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
           {overview.users.length === 0 ? (
             <p className="muted">Add members before creating transactions.</p>
           ) : (
-            <form action={createTransactionAction}>
-              <input name="groupId" type="hidden" value={groupId} />
-              <input name="redirectTo" type="hidden" value={`/budget/groups/${groupId}/transactions/new`} />
-              <label>
-                Description
-                <input name="description" placeholder="Rent, power, groceries" required />
-              </label>
-              <label>
-                Amount
-                <input name="amount" inputMode="decimal" placeholder="120.50" required />
-              </label>
-              <label>
-                Transaction date
-                <input name="transactionDate" type="date" defaultValue={getAucklandDateInputValue()} required />
-              </label>
-              <label>
-                Paid by
-                <select name="paidByUserId" required defaultValue={currentUser.id}>
-                  {overview.users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.username}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="checkbox-label">
-                <input name="isPaid" type="checkbox" />
-                Mark as paid
-              </label>
-
-              <div className="split-grid">
-                <strong>Splits</strong>
-                {overview.users.map((user, index) => (
-                  <div className="split-row" key={user.id}>
-                    <span>{user.username}</span>
-                    <input name="splitUserId" type="hidden" value={user.id} />
-                    <input
-                      aria-label={`${user.username} percentage`}
-                      name={`split-${user.id}`}
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="1"
-                      defaultValue={defaultSplit(index, overview.users.length)}
-                      required
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="row-actions">
-                <SubmitButton loadingText="Adding...">
-                  <Icon name="add" />
-                  Add transaction
-                </SubmitButton>
-                <LoadingLink className="button button-secondary" href={`/budget/groups/${groupId}`}>
-                  <Icon name="cancel" />
-                  Cancel
-                </LoadingLink>
-              </div>
-            </form>
+            <AddTransactionForm
+              groupId={groupId}
+              currentUserId={currentUser.id}
+              defaultDate={getAucklandDateInputValue()}
+              users={overview.users.map((user, index) => ({
+                id: user.id,
+                username: user.username,
+                defaultPercentage: defaultSplit(index, overview.users.length)
+              }))}
+            />
           )}
         </article>
       </section>

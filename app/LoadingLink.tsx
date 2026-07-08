@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { type MouseEvent, type ReactNode, useState } from "react";
 
 type LoadingLinkProps = {
@@ -9,8 +10,23 @@ type LoadingLinkProps = {
   href: string;
 };
 
+function normalizeHref(href: string) {
+  const url = new URL(href, "http://nudget.local");
+  const query = url.searchParams.toString();
+  return query ? `${url.pathname}?${query}` : url.pathname;
+}
+
+function getCurrentHref(pathname: string, searchParams: { toString(): string }) {
+  const query = searchParams.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 export function LoadingLink({ children, className, href }: LoadingLinkProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const currentHref = getCurrentHref(pathname, searchParams);
+  const isLoading = pendingHref !== null && normalizeHref(pendingHref) !== currentHref;
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -24,7 +40,7 @@ export function LoadingLink({ children, className, href }: LoadingLinkProps) {
       return;
     }
 
-    setIsLoading(true);
+    setPendingHref(href);
   }
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { ThemeToggle } from "@/app/ThemeToggle";
 
 type AppHeaderActionsProps = {
   children: ReactNode;
@@ -27,6 +28,7 @@ export function AppHeaderActions({ children }: AppHeaderActionsProps) {
 
   return (
     <div className="app-nav-actions">
+      <ThemeToggle />
       <button
         className="menu-button"
         type="button"

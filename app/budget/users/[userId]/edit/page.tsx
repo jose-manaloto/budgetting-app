@@ -1,5 +1,5 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
+import { Brand } from "@/app/Brand";
 import { notFound } from "next/navigation";
 import { logoutAction, updateUserAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
@@ -21,7 +21,7 @@ type EditUserPageProps = {
 };
 
 export default async function EditUserPage({ params, searchParams }: EditUserPageProps) {
-  const [{ userId }, currentUser, urlParams] = await Promise.all([params, requireSuperUser(), searchParams]);
+  const [{ userId }, , urlParams] = await Promise.all([params, requireSuperUser(), searchParams]);
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -38,11 +38,8 @@ export default async function EditUserPage({ params, searchParams }: EditUserPag
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href="/budget">
-          Budgetting
-        </Link>
+        <Brand href="/budget" />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href="/budget/users">
             <Icon name="users" />
             Current users

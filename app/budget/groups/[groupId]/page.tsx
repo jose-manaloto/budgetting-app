@@ -2,13 +2,18 @@ import { Role } from "@prisma/client";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
+import { Brand } from "@/app/Brand";
+import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
+import { TransactionPagination } from "@/app/budget/TransactionPagination";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatAucklandDate, formatCurrency, getBudgetOverview } from "@/lib/budget";
+import { parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit } from "@/lib/transaction-pagination";
+import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
 export const dynamic = "force-dynamic";
 
@@ -21,22 +26,26 @@ type GroupBudgetPageProps = {
     createdGroup?: string;
     deleted?: string;
     error?: string;
+    page?: string;
+    limit?: string;
+    filter?: string;
   }>;
 };
 
 export default async function GroupBudgetPage({ params, searchParams }: GroupBudgetPageProps) {
   const [{ groupId }, currentUser, urlParams] = await Promise.all([params, requireUser(), searchParams]);
-  const overview = await getBudgetOverview(groupId, currentUser);
+  const page = parseTransactionPage(urlParams?.page);
+  const limit = parseTransactionPageLimit(urlParams?.limit);
+  const filter = parseTransactionFilter(urlParams?.filter);
+  const overview = await getBudgetOverview(groupId, currentUser, { page, limit, filter });
   const canManageGroup = currentUser.role === Role.SUPERUSER;
+  const userToneById = buildUserToneMap(overview.users.map((user) => user.id));
 
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href="/budget">
-          Budgetting
-        </Link>
+        <Brand href="/budget" />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href="/budget">
             <Icon name="back" />
             Groups
@@ -93,9 +102,15 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
               Add
             </Link>
           </div>
-          {overview.transactions.length === 0 ? (
-            <p className="muted">No transactions yet.</p>
-          ) : (
+          <TransactionPagination
+            groupId={groupId}
+            filter={overview.transactionPagination.filter}
+            limit={overview.transactionPagination.limit}
+            page={overview.transactionPagination.page}
+            total={overview.transactionPagination.total}
+            totalPages={overview.transactionPagination.totalPages}
+          />
+          {overview.transactions.length > 0 ? (
             <table className="table transaction-table">
               <thead>
                 <tr>
@@ -125,11 +140,13 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                       </span>
                     </td>
                     <td data-label="Splits">
-                      {transaction.splits.map((split) => (
-                        <div key={split.id}>
-                          {split.user.username}: {split.percentage}%
-                        </div>
-                      ))}
+                      <div className="split-list">
+                        {transaction.splits.map((split) => (
+                          <UserSplitPill key={split.id} tone={getUserPillTone(split.user.id, userToneById)}>
+                            {split.user.username} · {split.percentage}%
+                          </UserSplitPill>
+                        ))}
+                      </div>
                     </td>
                     <td data-label="Action">
                       <div className="row-actions">
@@ -145,7 +162,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                 ))}
               </tbody>
             </table>
-          )}
+          ) : null}
         </article>
       </section>
     </main>

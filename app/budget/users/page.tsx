@@ -2,6 +2,7 @@ import { Role } from "@prisma/client";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
+import { Brand } from "@/app/Brand";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
@@ -19,7 +20,7 @@ type UsersPageProps = {
 };
 
 export default async function UsersPage({ searchParams }: UsersPageProps) {
-  const [params, currentUser, users] = await Promise.all([
+  const [params, , users] = await Promise.all([
     searchParams,
     requireSuperUser(),
     prisma.user.findMany({
@@ -36,11 +37,8 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href="/budget">
-          Budgetting
-        </Link>
+        <Brand href="/budget" />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href="/budget">
             <Icon name="dashboard" />
             Dashboard

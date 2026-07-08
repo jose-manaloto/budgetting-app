@@ -2,12 +2,13 @@ import { Role } from "@prisma/client";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
+import { Brand } from "@/app/Brand";
 import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { getBudgetGroupsForUser } from "@/lib/budget";
+import { formatCurrency, getBudgetGroupsForUser, getMonthlyOverviewForUser } from "@/lib/budget";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +21,18 @@ type BudgetPageProps = {
 
 export default async function BudgetPage({ searchParams }: BudgetPageProps) {
   const [currentUser, params] = await Promise.all([requireUser(), searchParams]);
-  const groups = await getBudgetGroupsForUser(currentUser);
+  const [groups, monthlyOverview] = await Promise.all([
+    getBudgetGroupsForUser(currentUser),
+    getMonthlyOverviewForUser(currentUser)
+  ]);
   const canManageUsers = currentUser.role === Role.SUPERUSER;
+  const showGroupNames = groups.length > 1;
 
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href="/">
-          Budgetting
-        </Link>
+        <Brand href="/" />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           {canManageUsers ? (
             <>
               <LoadingLink className="button button-secondary button-small" href="/budget/groups/new">
@@ -62,6 +64,32 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
 
       {params?.error ? <div className="message message-error">{params.error}</div> : null}
       {params?.groupDeleted ? <div className="message">Budget group deleted.</div> : null}
+
+      <section className="section section-tight">
+        <article className="hero-card month-widget" aria-label="This month summary">
+          <div>
+            <span>This month</span>
+            <strong>{formatCurrency(monthlyOverview.totalCents)}</strong>
+          </div>
+          {monthlyOverview.transactions.length === 0 ? (
+            <p className="muted month-widget-empty">No transactions this month yet.</p>
+          ) : (
+            <ul>
+              {monthlyOverview.transactions.map((transaction) => (
+                <li key={transaction.id}>
+                  <span>
+                    {transaction.description}
+                    {showGroupNames ? <span className="muted"> · {transaction.group.name}</span> : null}
+                  </span>
+                  <strong>
+                    {formatCurrency(transaction.shareCents)} · {transaction.isPaid ? "Paid" : "Unpaid"}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </section>
 
       <section className="section">
         <article className="card">

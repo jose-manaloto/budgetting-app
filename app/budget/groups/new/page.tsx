@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Brand } from "@/app/Brand";
 import { createBudgetGroupAction, logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
@@ -32,11 +32,8 @@ export default async function NewGroupPage({ searchParams }: NewGroupPageProps) 
   return (
     <main className="app-shell">
       <header className="app-nav">
-        <Link className="brand" href="/budget">
-          Budgetting
-        </Link>
+        <Brand href="/budget" />
         <AppHeaderActions>
-          <span className="muted">Signed in as {currentUser.username}</span>
           <LoadingLink className="button button-secondary button-small" href="/budget">
             <Icon name="back" />
             Groups

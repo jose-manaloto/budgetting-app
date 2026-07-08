@@ -1,5 +1,6 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { defaultTransactionPageLimit, type TransactionFilter, type TransactionPageLimit } from "@/lib/transaction-pagination";
 
 type BudgetActor = {
   id: string;
@@ -73,6 +74,94 @@ export function formatAucklandDate(date: Date) {
     month: "short",
     year: "numeric"
   }).format(date);
+}
+
+export function getAucklandMonthBounds(reference = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-NZ", {
+    timeZone: aucklandTimeZone,
+    year: "numeric",
+    month: "numeric"
+  }).formatToParts(reference);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const nextMonth = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+
+  return {
+    start: parseAucklandDateInput(`${year}-${String(month).padStart(2, "0")}-01`),
+    end: parseAucklandDateInput(`${nextMonth.year}-${String(nextMonth.month).padStart(2, "0")}-01`)
+  };
+}
+
+function accessibleGroupsFilter(user: BudgetActor) {
+  return user.role === Role.SUPERUSER
+    ? {}
+    : {
+        group: {
+          members: {
+            some: {
+              userId: user.id
+            }
+          }
+        }
+      };
+}
+
+export async function getMonthlyOverviewForUser(user: BudgetActor) {
+  const { start, end } = getAucklandMonthBounds();
+  const where = {
+    ...accessibleGroupsFilter(user),
+    transactionDate: {
+      gte: start,
+      lt: end
+    },
+    splits: {
+      some: {
+        userId: user.id
+      }
+    }
+  };
+
+  const transactions = await prisma.transaction.findMany({
+    where,
+    orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }],
+    select: {
+      id: true,
+      description: true,
+      amountCents: true,
+      isPaid: true,
+      group: {
+        select: {
+          name: true
+        }
+      },
+      splits: {
+        where: { userId: user.id },
+        select: { percentage: true }
+      }
+    }
+  });
+
+  const withShares = transactions.map((transaction) => ({
+    id: transaction.id,
+    description: transaction.description,
+    isPaid: transaction.isPaid,
+    group: transaction.group,
+    shareCents: Math.round((transaction.amountCents * (transaction.splits[0]?.percentage ?? 0)) / 100)
+  }));
+
+  return {
+    totalCents: withShares.reduce((sum, transaction) => sum + transaction.shareCents, 0),
+    transactions: withShares.slice(0, 5)
+  };
+}
+
+export function isEvenSplit(splits: { percentage: number }[]) {
+  if (splits.length === 0) {
+    return false;
+  }
+
+  const percentage = splits[0].percentage;
+  return splits.every((split) => split.percentage === percentage);
 }
 
 export function validateSplits(splits: SplitInput[]) {
@@ -156,9 +245,27 @@ export async function requireBudgetGroupAccess(groupId: string, user: BudgetActo
   return group;
 }
 
-export async function getBudgetOverview(groupId: string, user: BudgetActor) {
+export async function getBudgetOverview(
+  groupId: string,
+  user: BudgetActor,
+  options: { page?: number; limit?: TransactionPageLimit; filter?: TransactionFilter } = {}
+) {
   const group = await requireBudgetGroupAccess(groupId, user);
-  const [members, transactions] = await Promise.all([
+  const requestedPage = options.page ?? 1;
+  const limit = options.limit ?? defaultTransactionPageLimit;
+  const filter = options.filter ?? "all";
+  const transactionWhere =
+    filter === "unpaid"
+      ? { groupId, isPaid: false }
+      : filter === "paid"
+        ? { groupId, isPaid: true }
+        : { groupId };
+  const transactionCount = await prisma.transaction.count({ where: transactionWhere });
+  const totalPages = Math.max(1, Math.ceil(transactionCount / limit));
+  const page = Math.min(requestedPage, totalPages);
+  const skip = (page - 1) * limit;
+
+  const [members, unpaidTransactions, transactions] = await Promise.all([
     prisma.budgetGroupMember.findMany({
       where: { groupId },
       orderBy: [
@@ -184,8 +291,23 @@ export async function getBudgetOverview(groupId: string, user: BudgetActor) {
       }
     }),
     prisma.transaction.findMany({
-      where: { groupId },
+      where: { groupId, isPaid: false },
+      select: {
+        amountCents: true,
+        paidByUserId: true,
+        splits: {
+          select: {
+            userId: true,
+            percentage: true
+          }
+        }
+      }
+    }),
+    prisma.transaction.findMany({
+      where: transactionWhere,
       orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }],
+      skip,
+      take: limit,
       include: {
         paidBy: {
           select: {
@@ -219,8 +341,6 @@ export async function getBudgetOverview(groupId: string, user: BudgetActor) {
   ]);
   const users = members.map((member) => member.user);
 
-  const unpaidTransactions = transactions.filter((transaction) => !transaction.isPaid);
-
   const balances = users.map((user) => {
     let paidCents = 0;
     let owedCents = 0;
@@ -249,7 +369,14 @@ export async function getBudgetOverview(groupId: string, user: BudgetActor) {
     users,
     members,
     transactions,
-    balances
+    balances,
+    transactionPagination: {
+      page,
+      limit,
+      filter,
+      total: transactionCount,
+      totalPages
+    }
   };
 }
 

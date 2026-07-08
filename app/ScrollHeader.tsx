@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Brand } from "@/app/Brand";
 import { Icon } from "@/app/icons";
+import { ThemeToggle } from "@/app/ThemeToggle";
 
 export function ScrollHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -18,12 +20,11 @@ export function ScrollHeader() {
 
   return (
     <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
-      <Link className="brand" href="/">
-        Budgetting
-      </Link>
+      <Brand href="/" />
       <nav aria-label="Primary navigation">
         <a href="#features">Features</a>
         <a href="#security">Security</a>
+        <ThemeToggle />
         <Link className="button button-small" href="/login">
           <Icon name="login" />
           Sign in

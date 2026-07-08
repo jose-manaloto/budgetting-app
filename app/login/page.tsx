@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { loginAction } from "@/app/actions";
 import { Icon } from "@/app/icons";
 import { SubmitButton } from "@/app/SubmitButton";
+import { ThemeToggle } from "@/app/ThemeToggle";
 import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="auth-shell">
+      <div className="auth-theme-toggle">
+        <ThemeToggle />
+      </div>
       <section className="auth-card">
         <p className="eyebrow">Private budget</p>
         <h1>Sign in</h1>
