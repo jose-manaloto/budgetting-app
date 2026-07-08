@@ -76,6 +76,7 @@ model Transaction {
   groupId         String
   description     String
   amountCents     Int
+  transactionDate DateTime @default(now())
   paidByUserId    String
   isPaid          Boolean  @default(false)
   createdByUserId String
@@ -88,6 +89,7 @@ model Transaction {
   splits    TransactionSplit[]
 
   @@index([groupId])
+  @@index([transactionDate])
   @@index([paidByUserId])
   @@index([createdByUserId])
   @@index([isPaid])

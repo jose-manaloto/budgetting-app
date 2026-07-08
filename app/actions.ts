@@ -12,6 +12,7 @@ import {
   createTransaction,
   deleteTransaction,
   dollarsToCents,
+  parseAucklandDateInput,
   removeBudgetGroupMember,
   setTransactionPaid
 } from "@/lib/budget";
@@ -245,6 +246,7 @@ export async function createTransactionAction(formData: FormData) {
   const redirectTo = getString(formData, "redirectTo") || `/budget/groups/${groupId}/transactions/new`;
   const description = getString(formData, "description");
   const amount = getString(formData, "amount");
+  const transactionDate = getString(formData, "transactionDate");
   const paidByUserId = getString(formData, "paidByUserId");
   const isPaid = formData.get("isPaid") === "on";
   const userIds = formData.getAll("splitUserId").filter((value): value is string => typeof value === "string");
@@ -264,6 +266,7 @@ export async function createTransactionAction(formData: FormData) {
       groupId,
       description,
       amountCents: dollarsToCents(amount),
+      transactionDate: parseAucklandDateInput(transactionDate),
       paidByUserId,
       isPaid,
       createdByUserId: user.id,

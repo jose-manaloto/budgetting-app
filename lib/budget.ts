@@ -6,6 +6,8 @@ type BudgetActor = {
   role: Role;
 };
 
+const aucklandTimeZone = "Pacific/Auckland";
+
 export type SplitInput = {
   userId: string;
   percentage: number;
@@ -27,6 +29,50 @@ export function formatCurrency(cents: number) {
     style: "currency",
     currency: "NZD"
   }).format(cents / 100);
+}
+
+export function getAucklandDateInputValue(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: aucklandTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(date);
+}
+
+export function parseAucklandDateInput(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+
+  if (!match) {
+    throw new Error("Enter a valid transaction date.");
+  }
+
+  const [, year, month, day] = match;
+  const utcNoon = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
+  const parts = new Intl.DateTimeFormat("en-NZ", {
+    timeZone: aucklandTimeZone,
+    timeZoneName: "shortOffset"
+  }).formatToParts(utcNoon);
+  const offset = parts.find((part) => part.type === "timeZoneName")?.value ?? "GMT+0";
+  const offsetMatch = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(offset);
+
+  if (!offsetMatch) {
+    throw new Error("Could not resolve Auckland timezone offset.");
+  }
+
+  const [, sign, hours, minutes = "0"] = offsetMatch;
+  const offsetMinutes = (Number(hours) * 60 + Number(minutes)) * (sign === "+" ? 1 : -1);
+
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)) - offsetMinutes * 60 * 1000);
+}
+
+export function formatAucklandDate(date: Date) {
+  return new Intl.DateTimeFormat("en-NZ", {
+    timeZone: aucklandTimeZone,
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  }).format(date);
 }
 
 export function validateSplits(splits: SplitInput[]) {
@@ -139,7 +185,7 @@ export async function getBudgetOverview(groupId: string, user: BudgetActor) {
     }),
     prisma.transaction.findMany({
       where: { groupId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }],
       include: {
         paidBy: {
           select: {
@@ -354,6 +400,7 @@ export async function createTransaction(input: {
   groupId: string;
   description: string;
   amountCents: number;
+  transactionDate: Date;
   paidByUserId: string;
   isPaid: boolean;
   createdByUserId: string;
@@ -383,6 +430,7 @@ export async function createTransaction(input: {
       groupId: input.groupId,
       description: input.description,
       amountCents: input.amountCents,
+      transactionDate: input.transactionDate,
       paidByUserId: input.paidByUserId,
       isPaid: input.isPaid,
       createdByUserId: input.createdByUserId,

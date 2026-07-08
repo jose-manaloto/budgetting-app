@@ -7,7 +7,7 @@ import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
 import { Icon } from "@/app/icons";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { formatCurrency, getBudgetOverview } from "@/lib/budget";
+import { formatAucklandDate, formatCurrency, getBudgetOverview } from "@/lib/budget";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +99,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
               <thead>
                 <tr>
                   <th>Description</th>
+                  <th>Date</th>
                   <th>Amount</th>
                   <th>Paid by</th>
                   <th>Status</th>
@@ -114,6 +115,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                       <br />
                       <span className="muted">Created by {transaction.createdBy.username}</span>
                     </td>
+                    <td data-label="Date">{formatAucklandDate(transaction.transactionDate)}</td>
                     <td data-label="Amount">{formatCurrency(transaction.amountCents)}</td>
                     <td data-label="Paid by">{transaction.paidBy.username}</td>
                     <td data-label="Status">

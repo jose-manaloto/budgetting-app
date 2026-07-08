@@ -5,7 +5,7 @@ import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Icon } from "@/app/icons";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { getBudgetOverview } from "@/lib/budget";
+import { getAucklandDateInputValue, getBudgetOverview } from "@/lib/budget";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +85,10 @@ export default async function NewGroupTransactionPage({ params, searchParams }: 
               <label>
                 Amount
                 <input name="amount" inputMode="decimal" placeholder="120.50" required />
+              </label>
+              <label>
+                Transaction date
+                <input name="transactionDate" type="date" defaultValue={getAucklandDateInputValue()} required />
               </label>
               <label>
                 Paid by
