@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { type MouseEvent, type ReactNode, useTransition } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 
 type LoadingLinkProps = {
   children: ReactNode;
@@ -11,8 +10,7 @@ type LoadingLinkProps = {
 };
 
 export function LoadingLink({ children, className, href }: LoadingLinkProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isLoading, setIsLoading] = useState(false);
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -26,15 +24,12 @@ export function LoadingLink({ children, className, href }: LoadingLinkProps) {
       return;
     }
 
-    event.preventDefault();
-    startTransition(() => {
-      router.push(href);
-    });
+    setIsLoading(true);
   }
 
   return (
-    <Link className={className} href={href} onClick={onClick} aria-disabled={isPending} aria-busy={isPending}>
-      {isPending ? <span className="button-spinner" aria-hidden="true" /> : null}
+    <Link className={className} href={href} onClick={onClick} aria-disabled={isLoading} aria-busy={isLoading}>
+      {isLoading ? <span className="button-spinner" aria-hidden="true" /> : null}
       {children}
     </Link>
   );
