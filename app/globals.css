@@ -342,6 +342,87 @@ main {
   background: var(--danger-soft-bg);
 }
 
+.icon-button-success {
+  color: var(--primary-dark);
+}
+
+.icon-button-success:hover {
+  background: var(--pill-bg);
+}
+
+.icon-button .button-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0;
+}
+
+.button-icon-composite__badge {
+  fill: var(--surface-strong);
+}
+
+.icon-users-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.icon-users-badge .button-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0;
+}
+
+.icon-users-badge__badge {
+  position: absolute;
+  right: -0.15rem;
+  bottom: -0.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 999px;
+  background: var(--surface-strong);
+}
+
+.icon-users-badge__mark {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.icon-users-badge__mark span {
+  width: 0.5rem;
+  height: 1.5px;
+}
+
+.icon-cross {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.icon-cross span {
+  position: absolute;
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.icon-cross span:first-child {
+  transform: rotate(45deg);
+}
+
+.icon-cross span:last-child {
+  transform: rotate(-45deg);
+}
+
 .menu-button,
 .theme-toggle {
   display: inline-flex;
@@ -910,6 +991,30 @@ input[type="checkbox"] {
   font-size: 0.92rem;
   line-height: 1.45;
   white-space: pre-wrap;
+}
+
+.receipt-items-list {
+  margin: 0.45rem 0 0;
+  padding: 0.65rem 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--border);
+}
+
+.receipt-items-list li {
+  padding: 0.35rem 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  border-bottom: 1px solid rgb(234 223 205 / 45%);
+}
+
+.receipt-items-list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+[data-theme="dark"] .receipt-items-list li {
+  border-bottom-color: rgb(51 65 77 / 65%);
 }
 
 .split-row {

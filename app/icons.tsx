@@ -11,6 +11,7 @@ type IconProps = {
     | "save"
     | "scan"
     | "trash"
+    | "unpaid"
     | "users";
 };
 
@@ -27,6 +28,7 @@ export function Icon({ name }: IconProps) {
     save: "M5 3h12l2 2v16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 2v6h9V5H7Zm0 10v4h10v-4H7Z",
     scan: "M4 5h4V3H4a2 2 0 0 0-2 2v4h2V5Zm16 0V3h-4v2h4v4h2V5a2 2 0 0 0-2-2ZM4 19v-4H2v4a2 2 0 0 0 2 2h4v-2H4Zm16 4h-4v-2h4v-4h2v4a2 2 0 0 1-2 2ZM7 7h10v10H7V7Z",
     trash: "M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm3 2v8h2v-8H9Zm4 0v8h2v-8h-2Z",
+    unpaid: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-1.4 5 8.4 8.4-1.4 1.4L9.2 8.4 10.6 7Zm-1.2 8.4 8.4-8.4 1.4 1.4-8.4 8.4-1.4-1.4Z",
     users: "M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z"
   };
 
@@ -34,5 +36,40 @@ export function Icon({ name }: IconProps) {
     <svg className="button-icon" aria-hidden="true" viewBox="0 0 24 24">
       <path d={paths[name]} />
     </svg>
+  );
+}
+
+export function PaidAllIcon() {
+  return (
+    <svg className="button-icon button-icon-composite" aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z" />
+      <circle className="button-icon-composite__badge" cx="18.5" cy="17.5" r="5.5" />
+      <path d="M13.4 18 11.2 15.8 12.6 14.4 14.1 15.9 20.9 9.1 22.3 10.5 14.1 18Z" />
+    </svg>
+  );
+}
+
+export function UnpaidMarkIcon() {
+  return (
+    <span className="icon-cross" aria-hidden="true">
+      <span />
+      <span />
+    </span>
+  );
+}
+
+export function UnpaidAllMarkIcon() {
+  return (
+    <span className="icon-users-badge" aria-hidden="true">
+      <svg className="button-icon" viewBox="0 0 24 24">
+        <path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z" />
+      </svg>
+      <span className="icon-users-badge__badge">
+        <span className="icon-cross icon-users-badge__mark">
+          <span />
+          <span />
+        </span>
+      </span>
+    </span>
   );
 }

@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { defaultTransactionPageLimit, type TransactionFilter, type TransactionPageLimit } from "@/lib/transaction-pagination";
+import { formatReceiptItems } from "@/lib/receipt-ocr";
 
 type BudgetActor = {
   id: string;
@@ -56,6 +57,10 @@ export function formatCurrency(cents: number) {
     style: "currency",
     currency: "NZD"
   }).format(cents / 100);
+}
+
+export function centsToAmountInput(cents: number) {
+  return (cents / 100).toFixed(2);
 }
 
 export function getAucklandDateInputValue(date = new Date()) {
@@ -617,7 +622,7 @@ export async function createTransaction(input: {
     data: {
       groupId: input.groupId,
       description: input.description,
-      receiptItems: input.receiptItems?.trim() || null,
+      receiptItems: input.receiptItems?.trim() ? formatReceiptItems(input.receiptItems.trim()) : null,
       amountCents: input.amountCents,
       transactionDate: input.transactionDate,
       paidByUserId: input.paidByUserId,
@@ -627,6 +632,79 @@ export async function createTransaction(input: {
           userId: split.userId,
           percentage: split.percentage,
           isPaid: false
+        }))
+      }
+    }
+  });
+}
+
+export async function updateTransaction(input: {
+  actor: BudgetActor;
+  transactionId: string;
+  groupId: string;
+  description: string;
+  receiptItems?: string | null;
+  amountCents: number;
+  transactionDate: Date;
+  paidByUserId: string;
+  splits: SplitInput[];
+}) {
+  validateSplits(input.splits);
+  await requireBudgetGroupAccess(input.groupId, input.actor);
+
+  const existing = await prisma.transaction.findUnique({
+    where: { id: input.transactionId },
+    include: {
+      splits: {
+        select: {
+          userId: true,
+          isPaid: true
+        }
+      }
+    }
+  });
+
+  if (!existing || existing.groupId !== input.groupId) {
+    throw new Error("Transaction not found.");
+  }
+
+  const hasUnpaidSplit = existing.splits.some((split) => !split.isPaid);
+  if (!hasUnpaidSplit) {
+    throw new Error("Paid transactions cannot be edited.");
+  }
+
+  const members = await prisma.budgetGroupMember.findMany({
+    where: { groupId: input.groupId },
+    select: { userId: true }
+  });
+  const memberIds = new Set(members.map((member) => member.userId));
+
+  if (!memberIds.has(input.paidByUserId)) {
+    throw new Error("Choose a valid payer.");
+  }
+
+  for (const split of input.splits) {
+    if (!memberIds.has(split.userId)) {
+      throw new Error("Splits can only include members of this budget group.");
+    }
+  }
+
+  const paidStatusByUserId = new Map(existing.splits.map((split) => [split.userId, split.isPaid]));
+
+  return prisma.transaction.update({
+    where: { id: input.transactionId },
+    data: {
+      description: input.description,
+      receiptItems: input.receiptItems?.trim() ? formatReceiptItems(input.receiptItems.trim()) : null,
+      amountCents: input.amountCents,
+      transactionDate: input.transactionDate,
+      paidByUserId: input.paidByUserId,
+      splits: {
+        deleteMany: {},
+        create: input.splits.map((split) => ({
+          userId: split.userId,
+          percentage: split.percentage,
+          isPaid: paidStatusByUserId.get(split.userId) ?? false
         }))
       }
     }

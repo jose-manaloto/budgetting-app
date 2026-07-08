@@ -3,6 +3,8 @@ import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
 import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
+import { EditTransactionModal } from "@/app/budget/EditTransactionModal";
+import { ReceiptItemsNote } from "@/app/budget/ReceiptItemsNote";
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { GroupMobileTabs } from "@/app/budget/GroupMobileTabs";
@@ -14,7 +16,7 @@ import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview } from "@/lib/budget";
+import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput } from "@/lib/budget";
 import { parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit } from "@/lib/transaction-pagination";
 import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
@@ -29,6 +31,7 @@ type GroupBudgetPageProps = {
     createdGroup?: string;
     deleted?: string;
     error?: string;
+    updated?: string;
     page?: string;
     limit?: string;
     filter?: string;
@@ -111,16 +114,19 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
               </tr>
             </thead>
             <tbody>
-              {overview.transactions.map((transaction) => (
+              {overview.transactions.map((transaction) => {
+                const isUnpaid = transaction.splits.some((split) => !split.isPaid);
+                const editUsers = overview.users.map((user) => ({
+                  id: user.id,
+                  username: user.username,
+                  defaultPercentage: transaction.splits.find((split) => split.userId === user.id)?.percentage ?? 0
+                }));
+
+                return (
                 <tr key={transaction.id}>
                   <td data-label="Description">
                     <strong>{transaction.description}</strong>
-                    {transaction.receiptItems ? (
-                      <>
-                        <br />
-                        <span className="receipt-items-preview">{transaction.receiptItems}</span>
-                      </>
-                    ) : null}
+                    {transaction.receiptItems ? <ReceiptItemsNote items={transaction.receiptItems} /> : null}
                     <br />
                     <span className="muted">Created by {transaction.createdBy.username}</span>
                   </td>
@@ -149,6 +155,23 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                         transactionId={transaction.id}
                         allPaid={transaction.splits.every((split) => split.isPaid)}
                       />
+                      {isUnpaid ? (
+                        <EditTransactionModal
+                          currentUserId={currentUser.id}
+                          description={transaction.description}
+                          groupId={groupId}
+                          groupName={overview.group.name}
+                          transaction={{
+                            id: transaction.id,
+                            description: transaction.description,
+                            receiptItems: transaction.receiptItems,
+                            amount: centsToAmountInput(transaction.amountCents),
+                            transactionDate: getAucklandDateInputValue(transaction.transactionDate),
+                            paidByUserId: transaction.paidByUserId
+                          }}
+                          users={editUsers}
+                        />
+                      ) : null}
                       <DeleteTransactionForm
                         groupId={groupId}
                         transactionId={transaction.id}
@@ -157,7 +180,8 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         ) : null}
@@ -199,6 +223,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
 
       {urlParams?.error ? <div className="message message-error">{urlParams.error}</div> : null}
       {urlParams?.created ? <div className="message">Transaction added.</div> : null}
+      {urlParams?.updated ? <div className="message">Transaction updated.</div> : null}
       {urlParams?.createdGroup ? <div className="message">Budget group created.</div> : null}
       {urlParams?.deleted ? <div className="message">Transaction deleted.</div> : null}
 

@@ -15,7 +15,8 @@ import {
   parseAucklandDateInput,
   removeBudgetGroupMember,
   setSplitPaid,
-  setTransactionSplitsPaid
+  setTransactionSplitsPaid,
+  updateTransaction
 } from "@/lib/budget";
 import { prisma } from "@/lib/db";
 
@@ -284,6 +285,55 @@ export async function createTransactionAction(formData: FormData) {
 
   revalidatePath(`/budget/groups/${groupId}`);
   redirect(`/budget/groups/${groupId}?created=1`);
+}
+
+export async function updateTransactionAction(formData: FormData) {
+  const user = await requireUser();
+  const groupId = getString(formData, "groupId");
+  const transactionId = getString(formData, "transactionId");
+  const redirectTo = getString(formData, "redirectTo") || `/budget/groups/${groupId}`;
+  const description = getString(formData, "description");
+  const receiptItems = getString(formData, "receiptItems");
+  const amount = getString(formData, "amount");
+  const transactionDate = getString(formData, "transactionDate");
+  const paidByUserId = getString(formData, "paidByUserId");
+  const userIds = formData.getAll("splitUserId").filter((value): value is string => typeof value === "string");
+
+  try {
+    if (!transactionId) {
+      throw new Error("Choose a transaction to edit.");
+    }
+
+    if (description.length < 2) {
+      throw new Error("Description must be at least 2 characters.");
+    }
+
+    if (receiptItems.length > 4000) {
+      throw new Error("Receipt items must be 4000 characters or fewer.");
+    }
+
+    const splits = userIds.map((userId) => ({
+      userId,
+      percentage: Number(getString(formData, `split-${userId}`))
+    }));
+
+    await updateTransaction({
+      actor: user,
+      transactionId,
+      groupId,
+      description,
+      receiptItems: receiptItems || null,
+      amountCents: dollarsToCents(amount),
+      transactionDate: parseAucklandDateInput(transactionDate),
+      paidByUserId,
+      splits
+    });
+  } catch (error) {
+    redirectWithError(redirectTo, error);
+  }
+
+  revalidatePath(`/budget/groups/${groupId}`);
+  redirect(`/budget/groups/${groupId}?updated=1`);
 }
 
 export async function togglePaidAction(formData: FormData) {

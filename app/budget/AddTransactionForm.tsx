@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useMemo, useRef, useState } from "react";
-import { createTransactionAction } from "@/app/actions";
+import { createTransactionAction, updateTransactionAction } from "@/app/actions";
 import { ReceiptScanner } from "@/app/budget/ReceiptScanner";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
@@ -13,6 +13,15 @@ type SplitUser = {
   defaultPercentage: number;
 };
 
+type EditTransactionValues = {
+  id: string;
+  description: string;
+  receiptItems: string | null;
+  amount: string;
+  transactionDate: string;
+  paidByUserId: string;
+};
+
 type AddTransactionFormProps = {
   groupId: string;
   users: SplitUser[];
@@ -20,6 +29,7 @@ type AddTransactionFormProps = {
   defaultDate: string;
   redirectTo: string;
   onCancel?: () => void;
+  transaction?: EditTransactionValues;
 };
 
 function readSplitTotal(users: SplitUser[], form: HTMLFormElement) {
@@ -53,8 +63,10 @@ export function AddTransactionForm({
   currentUserId,
   defaultDate,
   redirectTo,
-  onCancel
+  onCancel,
+  transaction
 }: AddTransactionFormProps) {
+  const isEditing = Boolean(transaction);
   const initialTotal = useMemo(
     () => users.reduce((sum, user) => sum + user.defaultPercentage, 0),
     [users]
@@ -62,7 +74,7 @@ export function AddTransactionForm({
   const [splitTotal, setSplitTotal] = useState(initialTotal);
   const [hasInvalidSplit, setHasInvalidSplit] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
-  const [receiptItems, setReceiptItems] = useState("");
+  const [receiptItems, setReceiptItems] = useState(transaction?.receiptItems ?? "");
   const amountRef = useRef<HTMLInputElement>(null);
 
   function updateSplitTotal(form: HTMLFormElement) {
@@ -91,12 +103,22 @@ export function AddTransactionForm({
   const splitsAreValid = !hasInvalidSplit && splitTotal === 100;
 
   return (
-    <form action={createTransactionAction} onInput={(event) => updateSplitTotal(event.currentTarget)} onSubmit={onSubmit}>
+    <form
+      action={isEditing ? updateTransactionAction : createTransactionAction}
+      onInput={(event) => updateSplitTotal(event.currentTarget)}
+      onSubmit={onSubmit}
+    >
       <input name="groupId" type="hidden" value={groupId} />
       <input name="redirectTo" type="hidden" value={redirectTo} />
+      {transaction ? <input name="transactionId" type="hidden" value={transaction.id} /> : null}
       <label>
         Description
-        <input name="description" placeholder="Rent, power, groceries" required />
+        <input
+          name="description"
+          placeholder="Rent, power, groceries"
+          required
+          defaultValue={transaction?.description}
+        />
       </label>
       <div className="receipt-items-field">
         <div className="receipt-items-header">
@@ -112,7 +134,7 @@ export function AddTransactionForm({
         </div>
         <textarea
           name="receiptItems"
-          placeholder="Scan a receipt or paste item lines here"
+          placeholder="Scan a receipt image or PDF, or paste item lines here"
           rows={4}
           value={receiptItems}
           onChange={(event) => setReceiptItems(event.target.value)}
@@ -120,15 +142,27 @@ export function AddTransactionForm({
       </div>
       <label>
         Amount
-        <input ref={amountRef} name="amount" inputMode="decimal" placeholder="120.50" required />
+        <input
+          ref={amountRef}
+          name="amount"
+          inputMode="decimal"
+          placeholder="120.50"
+          required
+          defaultValue={transaction?.amount}
+        />
       </label>
       <label>
         Transaction date
-        <input name="transactionDate" type="date" defaultValue={defaultDate} required />
+        <input
+          name="transactionDate"
+          type="date"
+          defaultValue={transaction?.transactionDate ?? defaultDate}
+          required
+        />
       </label>
       <label>
         Paid by
-        <select name="paidByUserId" required defaultValue={currentUserId}>
+        <select name="paidByUserId" required defaultValue={transaction?.paidByUserId ?? currentUserId}>
           {users.map((user) => (
             <option key={user.id} value={user.id}>
               {user.username}
@@ -179,9 +213,9 @@ export function AddTransactionForm({
             Cancel
           </LoadingLink>
         )}
-        <SubmitButton loadingText="Adding..." disabled={!splitsAreValid}>
-          <Icon name="add" />
-          Add transaction
+        <SubmitButton loadingText={isEditing ? "Saving..." : "Adding..."} disabled={!splitsAreValid}>
+          <Icon name={isEditing ? "save" : "add"} />
+          {isEditing ? "Save changes" : "Add transaction"}
         </SubmitButton>
       </div>
     </form>

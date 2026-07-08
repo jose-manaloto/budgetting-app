@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { togglePaidWithFeedbackAction, type TogglePaidState } from "@/app/actions";
+import { Icon, UnpaidMarkIcon } from "@/app/icons";
 
 type TogglePaidFormProps = {
   groupId: string;
@@ -28,17 +29,18 @@ const confettiPieces = Array.from({ length: 48 }, (_, index) => ({
 
 function ToggleButton({ isPaid }: { isPaid: boolean }) {
   const { pending } = useFormStatus();
+  const label = isPaid ? "Mark unpaid" : "Mark paid";
 
   return (
-    <button className="button button-secondary button-small" type="submit" disabled={pending}>
-      {pending ? (
-        <>
-          <span className="button-spinner" aria-hidden="true" />
-          Updating...
-        </>
-      ) : (
-        <>Mark {isPaid ? "unpaid" : "paid"}</>
-      )}
+    <button
+      aria-busy={pending}
+      aria-label={label}
+      className={`icon-button ${isPaid ? "icon-button-danger" : "icon-button-success"}`.trim()}
+      disabled={pending}
+      title={label}
+      type="submit"
+    >
+      {pending ? <span className="button-spinner" aria-hidden="true" /> : isPaid ? <UnpaidMarkIcon /> : <Icon name="paid" />}
     </button>
   );
 }

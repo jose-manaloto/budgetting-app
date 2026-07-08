@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useRef, useState } from "react";
 import { extractReceiptItems, extractReceiptTotal } from "@/lib/receipt-ocr";
+import { scanReceiptFile } from "@/lib/receipt-scan";
 import { Icon } from "@/app/icons";
 
 type ReceiptScannerProps = {
@@ -28,26 +29,16 @@ export function ReceiptScanner({ onAmountDetected, onItemsExtracted }: ReceiptSc
     setStatus("Preparing receipt scan...");
 
     try {
-      const { createWorker } = await import("tesseract.js");
-      const worker = await createWorker("eng", undefined, {
-        logger(message) {
-          if (message.status === "recognizing text") {
-            setStatus(`Reading receipt... ${Math.round((message.progress ?? 0) * 100)}%`);
-          }
-        }
-      });
+      const text = await scanReceiptFile(file, setStatus);
+      const items = extractReceiptItems(text);
 
-      const { data } = await worker.recognize(file);
-      await worker.terminate();
-
-      const items = extractReceiptItems(data.text);
       if (!items) {
-        throw new Error("Could not find item lines on this receipt. Try a clearer photo.");
+        throw new Error("Could not find item lines on this receipt. Try a clearer image or PDF.");
       }
 
       onItemsExtracted(items);
 
-      const total = extractReceiptTotal(data.text);
+      const total = extractReceiptTotal(text);
       if (total && onAmountDetected) {
         onAmountDetected(total);
       }
@@ -66,8 +57,7 @@ export function ReceiptScanner({ onAmountDetected, onItemsExtracted }: ReceiptSc
     <div className="receipt-scanner">
       <input
         ref={inputRef}
-        accept="image/*"
-        capture="environment"
+        accept="image/*,application/pdf,.pdf"
         className="receipt-scanner-input"
         type="file"
         onChange={onFileChange}
