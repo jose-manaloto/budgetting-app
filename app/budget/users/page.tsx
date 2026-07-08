@@ -3,6 +3,7 @@ import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
 import { CreateUserModal } from "@/app/budget/CreateUserModal";
+import { EditUserModal } from "@/app/budget/EditUserModal";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
@@ -73,7 +74,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
             <h2>Current users</h2>
             <CreateUserModal />
           </div>
-          <table className="table">
+          <table className="table responsive-table">
             <thead>
               <tr>
                 <th>Username</th>
@@ -85,18 +86,17 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
             <tbody>
               {users.map((user) => (
                 <tr key={user.id}>
-                  <td>{user.username}</td>
-                  <td>
+                  <td data-label="Username">
+                    <strong>{user.username}</strong>
+                  </td>
+                  <td data-label="Role">
                     <span className={`pill ${user.role === Role.SUPERUSER ? "" : "pill-muted"}`}>
                       {user.role === Role.SUPERUSER ? "Super user" : "User"}
                     </span>
                   </td>
-                  <td>{user.createdAt.toLocaleDateString("en-NZ")}</td>
-                  <td>
-                    <LoadingLink className="button button-secondary button-small" href={`/budget/users/${user.id}/edit`}>
-                      <Icon name="edit" />
-                      Edit
-                    </LoadingLink>
+                  <td data-label="Created">{user.createdAt.toLocaleDateString("en-NZ")}</td>
+                  <td data-label="Edit">
+                    <EditUserModal user={user} />
                   </td>
                 </tr>
               ))}

@@ -279,6 +279,17 @@ main {
   border-top-color: transparent;
   border-radius: 999px;
   animation: spin 700ms linear infinite;
+  flex: 0 0 auto;
+}
+
+.button-spinner:only-child,
+.icon-button .button-spinner {
+  margin: 0;
+}
+
+.icon-button .button-spinner {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .button-icon {
@@ -1234,6 +1245,8 @@ input[type="checkbox"] {
 .pill {
   display: inline-flex;
   align-items: center;
+  width: fit-content;
+  max-width: 100%;
   min-height: 1.7rem;
   padding: 0 0.65rem;
   border-radius: 999px;
@@ -1585,7 +1598,7 @@ input[type="checkbox"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
-    margin: 1rem 0;
+    margin: 0.75rem 0 0.5rem;
   }
 
   .group-mobile-tabs__tab {
@@ -1615,6 +1628,10 @@ input[type="checkbox"] {
 
   .group-members-panel {
     margin-top: 0;
+  }
+
+  .group-transactions-panel.section {
+    padding: 0;
   }
 
   .group-transactions-panel .card {
@@ -1701,6 +1718,8 @@ input[type="checkbox"] {
     gap: 1rem;
     padding: 0.55rem 0;
     border-bottom: 0;
+    justify-items: start;
+    align-items: start;
   }
 
   .responsive-table td::before,
@@ -1714,6 +1733,7 @@ input[type="checkbox"] {
   }
 
   .responsive-table td[data-label="Action"],
+  .responsive-table td[data-label="Edit"],
   .transaction-table td[data-label="Action"] {
     align-items: center;
   }

@@ -45,8 +45,7 @@ export function LoadingLink({ children, className, href }: LoadingLinkProps) {
 
   return (
     <Link className={className} href={href} onClick={onClick} aria-disabled={isLoading} aria-busy={isLoading}>
-      {isLoading ? <span className="button-spinner" aria-hidden="true" /> : null}
-      {children}
+      {isLoading ? <span className="button-spinner" aria-hidden="true" /> : children}
     </Link>
   );
 }
