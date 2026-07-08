@@ -14,7 +14,8 @@ import {
   dollarsToCents,
   parseAucklandDateInput,
   removeBudgetGroupMember,
-  setTransactionPaid
+  setSplitPaid,
+  setTransactionSplitsPaid
 } from "@/lib/budget";
 import { prisma } from "@/lib/db";
 
@@ -248,7 +249,6 @@ export async function createTransactionAction(formData: FormData) {
   const amount = getString(formData, "amount");
   const transactionDate = getString(formData, "transactionDate");
   const paidByUserId = getString(formData, "paidByUserId");
-  const isPaid = formData.get("isPaid") === "on";
   const userIds = formData.getAll("splitUserId").filter((value): value is string => typeof value === "string");
 
   try {
@@ -268,7 +268,6 @@ export async function createTransactionAction(formData: FormData) {
       amountCents: dollarsToCents(amount),
       transactionDate: parseAucklandDateInput(transactionDate),
       paidByUserId,
-      isPaid,
       createdByUserId: user.id,
       splits
     });
@@ -284,11 +283,11 @@ export async function togglePaidAction(formData: FormData) {
   const user = await requireUser();
 
   const groupId = getString(formData, "groupId");
-  const transactionId = getString(formData, "transactionId");
+  const splitId = getString(formData, "splitId");
   const isPaid = formData.get("isPaid") === "true";
 
   try {
-    await setTransactionPaid(transactionId, isPaid, user);
+    await setSplitPaid(splitId, isPaid, user);
   } catch (error) {
     redirectWithError(`/budget/groups/${groupId}`, error);
   }
@@ -309,11 +308,39 @@ export async function togglePaidWithFeedbackAction(
   const user = await requireUser();
 
   const groupId = getString(formData, "groupId");
+  const splitId = getString(formData, "splitId");
+  const isPaid = formData.get("isPaid") === "true";
+
+  try {
+    await setSplitPaid(splitId, isPaid, user);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Something went wrong.";
+    return {
+      successKey: Date.now(),
+      isPaid: false,
+      error: message
+    };
+  }
+
+  revalidatePath(`/budget/groups/${groupId}`);
+  return {
+    successKey: Date.now(),
+    isPaid
+  };
+}
+
+export async function toggleTransactionPaidWithFeedbackAction(
+  _state: TogglePaidState,
+  formData: FormData
+): Promise<TogglePaidState> {
+  const user = await requireUser();
+
+  const groupId = getString(formData, "groupId");
   const transactionId = getString(formData, "transactionId");
   const isPaid = formData.get("isPaid") === "true";
 
   try {
-    await setTransactionPaid(transactionId, isPaid, user);
+    await setTransactionSplitsPaid(transactionId, isPaid, user);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Something went wrong.";
     return {

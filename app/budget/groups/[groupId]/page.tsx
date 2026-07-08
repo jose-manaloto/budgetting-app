@@ -6,6 +6,7 @@ import { Brand } from "@/app/Brand";
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
+import { ToggleTransactionPaidForm } from "@/app/budget/ToggleTransactionPaidForm";
 import { TransactionPagination } from "@/app/budget/TransactionPagination";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
@@ -118,7 +119,6 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                   <th>Date</th>
                   <th>Amount</th>
                   <th>Paid by</th>
-                  <th>Status</th>
                   <th>Splits</th>
                   <th>Action</th>
                 </tr>
@@ -134,23 +134,28 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                     <td data-label="Date">{formatAucklandDate(transaction.transactionDate)}</td>
                     <td data-label="Amount">{formatCurrency(transaction.amountCents)}</td>
                     <td data-label="Paid by">{transaction.paidBy.username}</td>
-                    <td data-label="Status">
-                      <span className={`pill ${transaction.isPaid ? "" : "pill-muted"}`}>
-                        {transaction.isPaid ? "Paid" : "Unpaid"}
-                      </span>
-                    </td>
                     <td data-label="Splits">
                       <div className="split-list">
                         {transaction.splits.map((split) => (
-                          <UserSplitPill key={split.id} tone={getUserPillTone(split.user.id, userToneById)}>
-                            {split.user.username} · {split.percentage}%
-                          </UserSplitPill>
+                          <div className="split-line" key={split.id}>
+                            <UserSplitPill tone={getUserPillTone(split.user.id, userToneById)}>
+                              {split.user.username} · {split.percentage}%
+                            </UserSplitPill>
+                            <span className={`pill ${split.isPaid ? "" : "pill-muted"}`}>
+                              {split.isPaid ? "Paid" : "Unpaid"}
+                            </span>
+                            <TogglePaidForm groupId={groupId} splitId={split.id} isPaid={split.isPaid} />
+                          </div>
                         ))}
                       </div>
                     </td>
                     <td data-label="Action">
                       <div className="row-actions">
-                        <TogglePaidForm groupId={groupId} transactionId={transaction.id} isPaid={transaction.isPaid} />
+                        <ToggleTransactionPaidForm
+                          groupId={groupId}
+                          transactionId={transaction.id}
+                          allPaid={transaction.splits.every((split) => split.isPaid)}
+                        />
                         <DeleteTransactionForm
                           groupId={groupId}
                           transactionId={transaction.id}

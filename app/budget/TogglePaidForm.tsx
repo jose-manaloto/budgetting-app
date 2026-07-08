@@ -8,7 +8,7 @@ import { togglePaidWithFeedbackAction, type TogglePaidState } from "@/app/action
 
 type TogglePaidFormProps = {
   groupId: string;
-  transactionId: string;
+  splitId: string;
   isPaid: boolean;
 };
 
@@ -43,7 +43,7 @@ function ToggleButton({ isPaid }: { isPaid: boolean }) {
   );
 }
 
-export function TogglePaidForm({ groupId, transactionId, isPaid }: TogglePaidFormProps) {
+export function TogglePaidForm({ groupId, splitId, isPaid }: TogglePaidFormProps) {
   const router = useRouter();
   const [state, formAction] = useActionState(togglePaidWithFeedbackAction, initialState);
 
@@ -83,7 +83,7 @@ export function TogglePaidForm({ groupId, transactionId, isPaid }: TogglePaidFor
     <>
       <form action={formAction}>
         <input name="groupId" type="hidden" value={groupId} />
-        <input name="transactionId" type="hidden" value={transactionId} />
+        <input name="splitId" type="hidden" value={splitId} />
         <input name="isPaid" type="hidden" value={isPaid ? "false" : "true"} />
         <ToggleButton isPaid={isPaid} />
       </form>

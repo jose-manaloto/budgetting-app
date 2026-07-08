@@ -104,10 +104,6 @@ export function AddTransactionForm({ groupId, users, currentUserId, defaultDate 
           ))}
         </select>
       </label>
-      <label className="checkbox-label">
-        <input name="isPaid" type="checkbox" />
-        Mark as paid
-      </label>
 
       <div className="split-grid">
         <div className="split-grid-header">

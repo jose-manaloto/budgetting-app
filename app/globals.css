@@ -852,6 +852,13 @@ input[type="checkbox"] {
   width: fit-content;
 }
 
+.split-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .transaction-pagination {
   display: flex;
   flex-wrap: wrap;

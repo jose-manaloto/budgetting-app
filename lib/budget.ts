@@ -14,6 +14,32 @@ export type SplitInput = {
   percentage: number;
 };
 
+function transactionFilterWhere(groupId: string, filter: TransactionFilter) {
+  if (filter === "unpaid") {
+    return {
+      groupId,
+      splits: {
+        some: {
+          isPaid: false
+        }
+      }
+    };
+  }
+
+  if (filter === "paid") {
+    return {
+      groupId,
+      splits: {
+        every: {
+          isPaid: true
+        }
+      }
+    };
+  }
+
+  return { groupId };
+}
+
 export function dollarsToCents(amount: string) {
   const normalized = amount.trim();
 
@@ -128,7 +154,6 @@ export async function getMonthlyOverviewForUser(user: BudgetActor) {
       id: true,
       description: true,
       amountCents: true,
-      isPaid: true,
       group: {
         select: {
           name: true
@@ -136,7 +161,7 @@ export async function getMonthlyOverviewForUser(user: BudgetActor) {
       },
       splits: {
         where: { userId: user.id },
-        select: { percentage: true }
+        select: { percentage: true, isPaid: true }
       }
     }
   });
@@ -144,7 +169,7 @@ export async function getMonthlyOverviewForUser(user: BudgetActor) {
   const withShares = transactions.map((transaction) => ({
     id: transaction.id,
     description: transaction.description,
-    isPaid: transaction.isPaid,
+    isPaid: transaction.splits[0]?.isPaid ?? false,
     group: transaction.group,
     shareCents: Math.round((transaction.amountCents * (transaction.splits[0]?.percentage ?? 0)) / 100)
   }));
@@ -254,12 +279,7 @@ export async function getBudgetOverview(
   const requestedPage = options.page ?? 1;
   const limit = options.limit ?? defaultTransactionPageLimit;
   const filter = options.filter ?? "all";
-  const transactionWhere =
-    filter === "unpaid"
-      ? { groupId, isPaid: false }
-      : filter === "paid"
-        ? { groupId, isPaid: true }
-        : { groupId };
+  const transactionWhere = transactionFilterWhere(groupId, filter);
   const transactionCount = await prisma.transaction.count({ where: transactionWhere });
   const totalPages = Math.max(1, Math.ceil(transactionCount / limit));
   const page = Math.min(requestedPage, totalPages);
@@ -291,14 +311,22 @@ export async function getBudgetOverview(
       }
     }),
     prisma.transaction.findMany({
-      where: { groupId, isPaid: false },
+      where: {
+        groupId,
+        splits: {
+          some: {
+            isPaid: false
+          }
+        }
+      },
       select: {
         amountCents: true,
         paidByUserId: true,
         splits: {
           select: {
             userId: true,
-            percentage: true
+            percentage: true,
+            isPaid: true
           }
         }
       }
@@ -346,12 +374,18 @@ export async function getBudgetOverview(
     let owedCents = 0;
 
     for (const transaction of unpaidTransactions) {
+      const hasUnpaidSplit = transaction.splits.some((split) => !split.isPaid);
+
+      if (!hasUnpaidSplit) {
+        continue;
+      }
+
       if (transaction.paidByUserId === user.id) {
         paidCents += transaction.amountCents;
       }
 
       const split = transaction.splits.find((item) => item.userId === user.id);
-      if (split) {
+      if (split && !split.isPaid) {
         owedCents += Math.round((transaction.amountCents * split.percentage) / 100);
       }
     }
@@ -529,7 +563,6 @@ export async function createTransaction(input: {
   amountCents: number;
   transactionDate: Date;
   paidByUserId: string;
-  isPaid: boolean;
   createdByUserId: string;
   splits: SplitInput[];
 }) {
@@ -559,19 +592,43 @@ export async function createTransaction(input: {
       amountCents: input.amountCents,
       transactionDate: input.transactionDate,
       paidByUserId: input.paidByUserId,
-      isPaid: input.isPaid,
       createdByUserId: input.createdByUserId,
       splits: {
         create: input.splits.map((split) => ({
           userId: split.userId,
-          percentage: split.percentage
+          percentage: split.percentage,
+          isPaid: false
         }))
       }
     }
   });
 }
 
-export async function setTransactionPaid(transactionId: string, isPaid: boolean, user: BudgetActor) {
+export async function setSplitPaid(splitId: string, isPaid: boolean, user: BudgetActor) {
+  const split = await prisma.transactionSplit.findUnique({
+    where: { id: splitId },
+    select: {
+      transaction: {
+        select: {
+          groupId: true
+        }
+      }
+    }
+  });
+
+  if (!split) {
+    throw new Error("Split not found.");
+  }
+
+  await requireBudgetGroupAccess(split.transaction.groupId, user);
+
+  return prisma.transactionSplit.update({
+    where: { id: splitId },
+    data: { isPaid }
+  });
+}
+
+export async function setTransactionSplitsPaid(transactionId: string, isPaid: boolean, user: BudgetActor) {
   const transaction = await prisma.transaction.findUnique({
     where: { id: transactionId },
     select: { groupId: true }
@@ -583,8 +640,8 @@ export async function setTransactionPaid(transactionId: string, isPaid: boolean,
 
   await requireBudgetGroupAccess(transaction.groupId, user);
 
-  return prisma.transaction.update({
-    where: { id: transactionId },
+  return prisma.transactionSplit.updateMany({
+    where: { transactionId },
     data: { isPaid }
   });
 }

@@ -78,7 +78,6 @@ model Transaction {
   amountCents     Int
   transactionDate DateTime @default(now())
   paidByUserId    String
-  isPaid          Boolean  @default(false)
   createdByUserId String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -92,18 +91,19 @@ model Transaction {
   @@index([transactionDate])
   @@index([paidByUserId])
   @@index([createdByUserId])
-  @@index([isPaid])
 }
 
 model TransactionSplit {
-  id            String @id @default(cuid())
+  id            String  @id @default(cuid())
   transactionId String
   userId        String
   percentage    Int
+  isPaid        Boolean @default(false)
 
   transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([transactionId, userId])
   @@index([userId])
+  @@index([isPaid])
 }
