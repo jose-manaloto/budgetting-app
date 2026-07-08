@@ -150,7 +150,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                       {transaction.splits.map((split) => (
                         <div className="split-line" key={split.id}>
                           <UserSplitPill tone={getUserPillTone(split.user.id, userToneById)}>
-                            {split.user.username} · {split.percentage}%
+                            {split.user.username} · {formatCurrency(Math.round((transaction.amountCents * split.percentage) / 100))} · {split.percentage}%
                           </UserSplitPill>
                           <span className={`pill ${split.isPaid ? "" : "pill-muted"}`}>
                             {split.isPaid ? "Paid" : "Unpaid"}
