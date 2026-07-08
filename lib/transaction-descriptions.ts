@@ -22,7 +22,7 @@ export const transactionDescriptionPresetGroups: TransactionDescriptionPresetGro
   },
   {
     label: "Bill",
-    options: ["Bill - Mercury", customOptionForGroup("Bill")]
+    options: ["Bill - Mercury", "Bill - Watercare", customOptionForGroup("Bill")]
   },
   {
     label: "Misc",
