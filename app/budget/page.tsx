@@ -1,14 +1,15 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
+import { CreateGroupModal } from "@/app/budget/CreateGroupModal";
 import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { formatCurrency, getBudgetGroupsForUser, getMonthlyOverviewForUser } from "@/lib/budget";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,21 @@ type BudgetPageProps = {
 
 export default async function BudgetPage({ searchParams }: BudgetPageProps) {
   const [currentUser, params] = await Promise.all([requireUser(), searchParams]);
-  const [groups, monthlyOverview] = await Promise.all([
-    getBudgetGroupsForUser(currentUser),
-    getMonthlyOverviewForUser(currentUser)
-  ]);
   const canManageUsers = currentUser.role === Role.SUPERUSER;
+  const [groups, monthlyOverview, users] = await Promise.all([
+    getBudgetGroupsForUser(currentUser),
+    getMonthlyOverviewForUser(currentUser),
+    canManageUsers
+      ? prisma.user.findMany({
+          orderBy: [{ role: "desc" }, { username: "asc" }],
+          select: {
+            id: true,
+            username: true,
+            role: true
+          }
+        })
+      : Promise.resolve([])
+  ]);
   const showGroupNames = groups.length > 1;
 
   return (
@@ -35,10 +46,12 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
         <AppHeaderActions>
           {canManageUsers ? (
             <>
-              <LoadingLink className="button button-secondary button-small" href="/budget/groups/new">
-                <Icon name="add" />
-                New group
-              </LoadingLink>
+              <CreateGroupModal
+                currentUserId={currentUser.id}
+                triggerClassName="button button-secondary button-small"
+                triggerLabel="New group"
+                users={users}
+              />
               <LoadingLink className="button button-secondary button-small" href="/budget/users">
                 <Icon name="users" />
                 Manage users
@@ -96,10 +109,7 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
           <div className="card-header">
             <h2>Budget groups</h2>
             {canManageUsers ? (
-              <Link className="button button-small" href="/budget/groups/new">
-                <Icon name="add" />
-                New
-              </Link>
+              <CreateGroupModal currentUserId={currentUser.id} triggerLabel="New" users={users} />
             ) : null}
           </div>
           {groups.length === 0 ? (

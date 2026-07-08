@@ -285,7 +285,7 @@ export async function getBudgetOverview(
   const page = Math.min(requestedPage, totalPages);
   const skip = (page - 1) * limit;
 
-  const [members, unpaidTransactions, transactions] = await Promise.all([
+  const [members, unpaidTransactions, transactions, userSplits] = await Promise.all([
     prisma.budgetGroupMember.findMany({
       where: { groupId },
       orderBy: [
@@ -333,7 +333,7 @@ export async function getBudgetOverview(
     }),
     prisma.transaction.findMany({
       where: transactionWhere,
-      orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ transactionDate: "asc" }, { createdAt: "asc" }],
       skip,
       take: limit,
       include: {
@@ -365,9 +365,32 @@ export async function getBudgetOverview(
           }
         }
       }
+    }),
+    prisma.transactionSplit.findMany({
+      where: {
+        userId: user.id,
+        transaction: { groupId }
+      },
+      select: {
+        percentage: true,
+        isPaid: true,
+        transaction: {
+          select: {
+            amountCents: true
+          }
+        }
+      }
     })
   ]);
   const users = members.map((member) => member.user);
+
+  const totalSpendCents = userSplits.reduce(
+    (sum, split) => sum + Math.round((split.transaction.amountCents * split.percentage) / 100),
+    0
+  );
+  const totalOwingCents = userSplits
+    .filter((split) => !split.isPaid)
+    .reduce((sum, split) => sum + Math.round((split.transaction.amountCents * split.percentage) / 100), 0);
 
   const balances = users.map((user) => {
     let paidCents = 0;
@@ -404,6 +427,10 @@ export async function getBudgetOverview(
     members,
     transactions,
     balances,
+    userSummary: {
+      totalSpendCents,
+      totalOwingCents
+    },
     transactionPagination: {
       page,
       limit,

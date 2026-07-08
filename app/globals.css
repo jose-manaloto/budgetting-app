@@ -419,6 +419,30 @@ main {
   line-height: 1.6;
 }
 
+.modal-card-description {
+  margin: 0.5rem 0 1.25rem;
+}
+
+.modal-card-form {
+  width: min(480px, 100%);
+  max-height: min(90vh, 860px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.modal-card-form-wide {
+  width: min(680px, 100%);
+}
+
+.modal-card-form form {
+  margin-top: 1rem;
+  min-width: 0;
+}
+
+.modal-card-form .modal-actions {
+  margin-top: 1.5rem;
+}
+
 .modal-icon {
   display: inline-flex;
   align-items: center;
@@ -534,6 +558,51 @@ main {
 .month-widget-empty {
   margin: 0;
   padding-top: 1.5rem;
+}
+
+.summary-metric-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.summary-metric-card__metric {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.summary-metric-card__metric span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.summary-metric-card__metric strong {
+  color: var(--primary-dark);
+  font-size: clamp(1.35rem, 5vw, 1.85rem);
+  line-height: 1.1;
+}
+
+.group-summary-widget {
+  display: none;
+  margin-top: 1rem;
+}
+
+.group-mobile-tabs__nav {
+  display: none;
+}
+
+.group-mobile-tabs__panels {
+  display: grid;
+  gap: 0;
+}
+
+.group-members-panel {
+  margin-top: 2rem;
+}
+
+.group-transactions-panel {
+  padding-top: 0;
 }
 
 .section {
@@ -718,6 +787,7 @@ form {
 label {
   display: grid;
   gap: 0.4rem;
+  min-width: 0;
   color: var(--ink);
   font-weight: 800;
 }
@@ -725,12 +795,30 @@ label {
 input,
 select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--input-bg);
   color: var(--ink);
+}
+
+input[type="date"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  min-width: 0;
 }
 
 input[type="checkbox"] {
@@ -1149,6 +1237,64 @@ input[type="checkbox"] {
 
   .month-widget {
     max-width: none;
+  }
+
+  .group-summary-widget {
+    display: block;
+  }
+
+  .group-mobile-tabs__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 1rem 0;
+  }
+
+  .group-mobile-tabs__tab {
+    min-height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-strong);
+    color: var(--muted);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition:
+      background 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .group-mobile-tabs__tab.is-active {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: #fff;
+  }
+
+  .group-mobile-tabs__panel:not(.is-active) {
+    display: none;
+  }
+
+  .group-members-panel {
+    margin-top: 0;
+  }
+
+  .group-transactions-panel .card {
+    border-radius: 22px;
+  }
+
+  .modal-card-form {
+    width: min(100%, calc(100vw - 2rem));
+    padding: 1.25rem;
+  }
+
+  .modal-card-form-wide {
+    width: min(100%, calc(100vw - 2rem));
+  }
+
+  input[type="date"] {
+    font-size: 1rem;
+    padding-inline: 0.7rem;
   }
 
   .month-widget.hero-card {

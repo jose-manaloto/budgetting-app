@@ -156,6 +156,7 @@ export async function updateUserAction(formData: FormData) {
 
 export async function createBudgetGroupAction(formData: FormData) {
   const user = await requireSuperUser();
+  const redirectTo = getString(formData, "redirectTo") || "/budget";
   const name = getString(formData, "name");
   const memberIds = formData.getAll("memberId").filter((value): value is string => typeof value === "string");
   let groupId = "";
@@ -176,7 +177,7 @@ export async function createBudgetGroupAction(formData: FormData) {
     });
     groupId = group.id;
   } catch (error) {
-    redirectWithError("/budget/groups/new", error);
+    redirectWithError(redirectTo, error);
   }
 
   revalidatePath("/budget");
@@ -244,7 +245,7 @@ export async function removeBudgetGroupMemberAction(formData: FormData) {
 export async function createTransactionAction(formData: FormData) {
   const user = await requireUser();
   const groupId = getString(formData, "groupId");
-  const redirectTo = getString(formData, "redirectTo") || `/budget/groups/${groupId}/transactions/new`;
+  const redirectTo = getString(formData, "redirectTo") || `/budget/groups/${groupId}`;
   const description = getString(formData, "description");
   const amount = getString(formData, "amount");
   const transactionDate = getString(formData, "transactionDate");

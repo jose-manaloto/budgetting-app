@@ -17,6 +17,8 @@ type AddTransactionFormProps = {
   users: SplitUser[];
   currentUserId: string;
   defaultDate: string;
+  redirectTo: string;
+  onCancel?: () => void;
 };
 
 function readSplitTotal(users: SplitUser[], form: HTMLFormElement) {
@@ -44,7 +46,14 @@ function readSplitTotal(users: SplitUser[], form: HTMLFormElement) {
   return { total, hasInvalidValue };
 }
 
-export function AddTransactionForm({ groupId, users, currentUserId, defaultDate }: AddTransactionFormProps) {
+export function AddTransactionForm({
+  groupId,
+  users,
+  currentUserId,
+  defaultDate,
+  redirectTo,
+  onCancel
+}: AddTransactionFormProps) {
   const initialTotal = useMemo(
     () => users.reduce((sum, user) => sum + user.defaultPercentage, 0),
     [users]
@@ -81,7 +90,7 @@ export function AddTransactionForm({ groupId, users, currentUserId, defaultDate 
   return (
     <form action={createTransactionAction} onInput={(event) => updateSplitTotal(event.currentTarget)} onSubmit={onSubmit}>
       <input name="groupId" type="hidden" value={groupId} />
-      <input name="redirectTo" type="hidden" value={`/budget/groups/${groupId}/transactions/new`} />
+      <input name="redirectTo" type="hidden" value={redirectTo} />
       <label>
         Description
         <input name="description" placeholder="Rent, power, groceries" required />
@@ -135,15 +144,22 @@ export function AddTransactionForm({ groupId, users, currentUserId, defaultDate 
         <p className="split-hint">Adjust splits until the total reaches 100%.</p>
       ) : null}
 
-      <div className="row-actions">
+      <div className={onCancel ? "modal-actions" : "row-actions"}>
+        {onCancel ? (
+          <button className="button button-secondary" type="button" onClick={onCancel}>
+            <Icon name="cancel" />
+            Cancel
+          </button>
+        ) : (
+          <LoadingLink className="button button-secondary" href={`/budget/groups/${groupId}`}>
+            <Icon name="cancel" />
+            Cancel
+          </LoadingLink>
+        )}
         <SubmitButton loadingText="Adding..." disabled={!splitsAreValid}>
           <Icon name="add" />
           Add transaction
         </SubmitButton>
-        <LoadingLink className="button button-secondary" href={`/budget/groups/${groupId}`}>
-          <Icon name="cancel" />
-          Cancel
-        </LoadingLink>
       </div>
     </form>
   );

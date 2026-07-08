@@ -1,10 +1,12 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
+import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
+import { GroupMobileTabs } from "@/app/budget/GroupMobileTabs";
+import { SummaryMetricCard } from "@/app/budget/SummaryMetricCard";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
 import { ToggleTransactionPaidForm } from "@/app/budget/ToggleTransactionPaidForm";
 import { TransactionPagination } from "@/app/budget/TransactionPagination";
@@ -12,7 +14,7 @@ import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { formatAucklandDate, formatCurrency, getBudgetOverview } from "@/lib/budget";
+import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview } from "@/lib/budget";
 import { parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit } from "@/lib/transaction-pagination";
 import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
@@ -41,6 +43,121 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
   const overview = await getBudgetOverview(groupId, currentUser, { page, limit, filter });
   const canManageGroup = currentUser.role === Role.SUPERUSER;
   const userToneById = buildUserToneMap(overview.users.map((user) => user.id));
+
+  function defaultSplit(index: number, totalUsers: number) {
+    if (totalUsers === 0) {
+      return 0;
+    }
+
+    const base = Math.floor(100 / totalUsers);
+    const remainder = 100 % totalUsers;
+    return base + (index < remainder ? 1 : 0);
+  }
+
+  const transactionUsers = overview.users.map((user, index) => ({
+    id: user.id,
+    username: user.username,
+    defaultPercentage: defaultSplit(index, overview.users.length)
+  }));
+
+  const membersPanel = (
+    <section className="stats-grid group-members-panel" aria-label="Current balances">
+      {overview.balances.map(({ user, paidCents, owedCents, balanceCents }) => (
+        <article className="stat" key={user.id}>
+          <p className="eyebrow">{user.role === Role.SUPERUSER ? "Admin" : "User"}</p>
+          <h2>{user.username}</h2>
+          <p className={balanceCents >= 0 ? "balance-positive" : "balance-negative"}>
+            {formatCurrency(balanceCents)}
+          </p>
+          <p className="muted">
+            Paid {formatCurrency(paidCents)} · Owes {formatCurrency(owedCents)}
+          </p>
+        </article>
+      ))}
+    </section>
+  );
+
+  const transactionsPanel = (
+    <section className="section group-transactions-panel">
+      <article className="card">
+        <div className="card-header">
+          <h2>Transactions</h2>
+          <AddTransactionModal
+            currentUserId={currentUser.id}
+            defaultDate={getAucklandDateInputValue()}
+            groupId={groupId}
+            groupName={overview.group.name}
+            users={transactionUsers}
+          />
+        </div>
+        <TransactionPagination
+          groupId={groupId}
+          filter={overview.transactionPagination.filter}
+          limit={overview.transactionPagination.limit}
+          page={overview.transactionPagination.page}
+          total={overview.transactionPagination.total}
+          totalPages={overview.transactionPagination.totalPages}
+        />
+        {overview.transactions.length > 0 ? (
+          <table className="table transaction-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Paid by</th>
+                <th>Splits</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {overview.transactions.map((transaction) => (
+                <tr key={transaction.id}>
+                  <td data-label="Description">
+                    <strong>{transaction.description}</strong>
+                    <br />
+                    <span className="muted">Created by {transaction.createdBy.username}</span>
+                  </td>
+                  <td data-label="Date">{formatAucklandDate(transaction.transactionDate)}</td>
+                  <td data-label="Amount">{formatCurrency(transaction.amountCents)}</td>
+                  <td data-label="Paid by">{transaction.paidBy.username}</td>
+                  <td data-label="Splits">
+                    <div className="split-list">
+                      {transaction.splits.map((split) => (
+                        <div className="split-line" key={split.id}>
+                          <UserSplitPill tone={getUserPillTone(split.user.id, userToneById)}>
+                            {split.user.username} · {split.percentage}%
+                          </UserSplitPill>
+                          <span className={`pill ${split.isPaid ? "" : "pill-muted"}`}>
+                            {split.isPaid ? "Paid" : "Unpaid"}
+                          </span>
+                          <TogglePaidForm groupId={groupId} splitId={split.id} isPaid={split.isPaid} />
+                        </div>
+                      ))}
+                    </div>
+                  </td>
+                  <td data-label="Action">
+                    <div className="row-actions">
+                      <ToggleTransactionPaidForm
+                        groupId={groupId}
+                        transactionId={transaction.id}
+                        allPaid={transaction.splits.every((split) => split.isPaid)}
+                      />
+                      <DeleteTransactionForm
+                        groupId={groupId}
+                        transactionId={transaction.id}
+                        description={transaction.description}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </article>
+    </section>
+  );
 
   return (
     <main className="app-shell">
@@ -79,97 +196,16 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
       {urlParams?.createdGroup ? <div className="message">Budget group created.</div> : null}
       {urlParams?.deleted ? <div className="message">Transaction deleted.</div> : null}
 
-      <section className="stats-grid" aria-label="Current balances">
-        {overview.balances.map(({ user, paidCents, owedCents, balanceCents }) => (
-          <article className="stat" key={user.id}>
-            <p className="eyebrow">{user.role === Role.SUPERUSER ? "Admin" : "User"}</p>
-            <h2>{user.username}</h2>
-            <p className={balanceCents >= 0 ? "balance-positive" : "balance-negative"}>
-              {formatCurrency(balanceCents)}
-            </p>
-            <p className="muted">
-              Paid {formatCurrency(paidCents)} · Owes {formatCurrency(owedCents)}
-            </p>
-          </article>
-        ))}
+      <section className="group-summary-widget">
+        <SummaryMetricCard
+          leftLabel="Total spend"
+          leftValue={formatCurrency(overview.userSummary.totalSpendCents)}
+          rightLabel="Total owing"
+          rightValue={formatCurrency(overview.userSummary.totalOwingCents)}
+        />
       </section>
 
-      <section className="section">
-        <article className="card">
-          <div className="card-header">
-            <h2>Transactions</h2>
-            <Link className="button button-small" href={`/budget/groups/${groupId}/transactions/new`}>
-              <Icon name="add" />
-              Add
-            </Link>
-          </div>
-          <TransactionPagination
-            groupId={groupId}
-            filter={overview.transactionPagination.filter}
-            limit={overview.transactionPagination.limit}
-            page={overview.transactionPagination.page}
-            total={overview.transactionPagination.total}
-            totalPages={overview.transactionPagination.totalPages}
-          />
-          {overview.transactions.length > 0 ? (
-            <table className="table transaction-table">
-              <thead>
-                <tr>
-                  <th>Description</th>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Paid by</th>
-                  <th>Splits</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overview.transactions.map((transaction) => (
-                  <tr key={transaction.id}>
-                    <td data-label="Description">
-                      <strong>{transaction.description}</strong>
-                      <br />
-                      <span className="muted">Created by {transaction.createdBy.username}</span>
-                    </td>
-                    <td data-label="Date">{formatAucklandDate(transaction.transactionDate)}</td>
-                    <td data-label="Amount">{formatCurrency(transaction.amountCents)}</td>
-                    <td data-label="Paid by">{transaction.paidBy.username}</td>
-                    <td data-label="Splits">
-                      <div className="split-list">
-                        {transaction.splits.map((split) => (
-                          <div className="split-line" key={split.id}>
-                            <UserSplitPill tone={getUserPillTone(split.user.id, userToneById)}>
-                              {split.user.username} · {split.percentage}%
-                            </UserSplitPill>
-                            <span className={`pill ${split.isPaid ? "" : "pill-muted"}`}>
-                              {split.isPaid ? "Paid" : "Unpaid"}
-                            </span>
-                            <TogglePaidForm groupId={groupId} splitId={split.id} isPaid={split.isPaid} />
-                          </div>
-                        ))}
-                      </div>
-                    </td>
-                    <td data-label="Action">
-                      <div className="row-actions">
-                        <ToggleTransactionPaidForm
-                          groupId={groupId}
-                          transactionId={transaction.id}
-                          allPaid={transaction.splits.every((split) => split.isPaid)}
-                        />
-                        <DeleteTransactionForm
-                          groupId={groupId}
-                          transactionId={transaction.id}
-                          description={transaction.description}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : null}
-        </article>
-      </section>
+      <GroupMobileTabs members={membersPanel} transactions={transactionsPanel} />
     </main>
   );
 }

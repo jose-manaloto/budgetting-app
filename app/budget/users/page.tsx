@@ -1,8 +1,8 @@
 import { Role } from "@prisma/client";
-import Link from "next/link";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
+import { CreateUserModal } from "@/app/budget/CreateUserModal";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
@@ -68,10 +68,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         <article className="card">
           <div className="card-header">
             <h2>Current users</h2>
-            <Link className="button button-small" href="/budget/users/new">
-              <Icon name="add" />
-              Add user
-            </Link>
+            <CreateUserModal />
           </div>
           <table className="table">
             <thead>
