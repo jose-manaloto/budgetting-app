@@ -247,6 +247,7 @@ export async function createTransactionAction(formData: FormData) {
   const groupId = getString(formData, "groupId");
   const redirectTo = getString(formData, "redirectTo") || `/budget/groups/${groupId}`;
   const description = getString(formData, "description");
+  const receiptItems = getString(formData, "receiptItems");
   const amount = getString(formData, "amount");
   const transactionDate = getString(formData, "transactionDate");
   const paidByUserId = getString(formData, "paidByUserId");
@@ -255,6 +256,10 @@ export async function createTransactionAction(formData: FormData) {
   try {
     if (description.length < 2) {
       throw new Error("Description must be at least 2 characters.");
+    }
+
+    if (receiptItems.length > 4000) {
+      throw new Error("Receipt items must be 4000 characters or fewer.");
     }
 
     const splits = userIds.map((userId) => ({
@@ -266,6 +271,7 @@ export async function createTransactionAction(formData: FormData) {
       actor: user,
       groupId,
       description,
+      receiptItems: receiptItems || null,
       amountCents: dollarsToCents(amount),
       transactionDate: parseAucklandDateInput(transactionDate),
       paidByUserId,

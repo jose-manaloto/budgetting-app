@@ -587,6 +587,7 @@ export async function createTransaction(input: {
   actor: BudgetActor;
   groupId: string;
   description: string;
+  receiptItems?: string | null;
   amountCents: number;
   transactionDate: Date;
   paidByUserId: string;
@@ -616,6 +617,7 @@ export async function createTransaction(input: {
     data: {
       groupId: input.groupId,
       description: input.description,
+      receiptItems: input.receiptItems?.trim() || null,
       amountCents: input.amountCents,
       transactionDate: input.transactionDate,
       paidByUserId: input.paidByUserId,

@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useMemo, useRef, useState } from "react";
 import { createTransactionAction } from "@/app/actions";
+import { ReceiptScanner } from "@/app/budget/ReceiptScanner";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
@@ -61,6 +62,8 @@ export function AddTransactionForm({
   const [splitTotal, setSplitTotal] = useState(initialTotal);
   const [hasInvalidSplit, setHasInvalidSplit] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
+  const [receiptItems, setReceiptItems] = useState("");
+  const amountRef = useRef<HTMLInputElement>(null);
 
   function updateSplitTotal(form: HTMLFormElement) {
     const { total, hasInvalidValue } = readSplitTotal(users, form);
@@ -95,9 +98,29 @@ export function AddTransactionForm({
         Description
         <input name="description" placeholder="Rent, power, groceries" required />
       </label>
+      <div className="receipt-items-field">
+        <div className="receipt-items-header">
+          <span>Receipt items</span>
+          <ReceiptScanner
+            onAmountDetected={(amount) => {
+              if (amountRef.current && !amountRef.current.value) {
+                amountRef.current.value = amount;
+              }
+            }}
+            onItemsExtracted={setReceiptItems}
+          />
+        </div>
+        <textarea
+          name="receiptItems"
+          placeholder="Scan a receipt or paste item lines here"
+          rows={4}
+          value={receiptItems}
+          onChange={(event) => setReceiptItems(event.target.value)}
+        />
+      </div>
       <label>
         Amount
-        <input name="amount" inputMode="decimal" placeholder="120.50" required />
+        <input ref={amountRef} name="amount" inputMode="decimal" placeholder="120.50" required />
       </label>
       <label>
         Transaction date

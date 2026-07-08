@@ -115,6 +115,12 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                 <tr key={transaction.id}>
                   <td data-label="Description">
                     <strong>{transaction.description}</strong>
+                    {transaction.receiptItems ? (
+                      <>
+                        <br />
+                        <span className="receipt-items-preview">{transaction.receiptItems}</span>
+                      </>
+                    ) : null}
                     <br />
                     <span className="muted">Created by {transaction.createdBy.username}</span>
                   </td>

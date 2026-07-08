@@ -75,6 +75,7 @@ model Transaction {
   id              String   @id @default(cuid())
   groupId         String
   description     String
+  receiptItems    String?
   amountCents     Int
   transactionDate DateTime @default(now())
   paidByUserId    String
