@@ -1,0 +1,424 @@
+import { Role } from "@prisma/client";
+import { prisma } from "@/lib/db";
+
+type BudgetActor = {
+  id: string;
+  role: Role;
+};
+
+export type SplitInput = {
+  userId: string;
+  percentage: number;
+};
+
+export function dollarsToCents(amount: string) {
+  const normalized = amount.trim();
+
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+    throw new Error("Enter a valid amount with up to two decimal places.");
+  }
+
+  const [dollars, cents = ""] = normalized.split(".");
+  return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
+}
+
+export function formatCurrency(cents: number) {
+  return new Intl.NumberFormat("en-NZ", {
+    style: "currency",
+    currency: "NZD"
+  }).format(cents / 100);
+}
+
+export function validateSplits(splits: SplitInput[]) {
+  if (splits.length === 0) {
+    throw new Error("Add at least one split.");
+  }
+
+  const seen = new Set<string>();
+  const total = splits.reduce((sum, split) => {
+    if (seen.has(split.userId)) {
+      throw new Error("Each user can only appear once per split.");
+    }
+
+    if (!Number.isInteger(split.percentage) || split.percentage < 0 || split.percentage > 100) {
+      throw new Error("Split percentages must be whole numbers from 0 to 100.");
+    }
+
+    seen.add(split.userId);
+    return sum + split.percentage;
+  }, 0);
+
+  if (total !== 100) {
+    throw new Error("Split percentages must total 100%.");
+  }
+}
+
+export async function getBudgetGroupsForUser(user: BudgetActor) {
+  return prisma.budgetGroup.findMany({
+    where:
+      user.role === Role.SUPERUSER
+        ? undefined
+        : {
+            members: {
+              some: {
+                userId: user.id
+              }
+            }
+          },
+    orderBy: { name: "asc" },
+    include: {
+      createdBy: {
+        select: {
+          id: true,
+          username: true
+        }
+      },
+      _count: {
+        select: {
+          members: true,
+          transactions: true
+        }
+      }
+    }
+  });
+}
+
+export async function requireBudgetGroupAccess(groupId: string, user: BudgetActor) {
+  const group = await prisma.budgetGroup.findFirst({
+    where:
+      user.role === Role.SUPERUSER
+        ? { id: groupId }
+        : {
+            id: groupId,
+            members: {
+              some: {
+                userId: user.id
+              }
+            }
+          },
+    select: {
+      id: true,
+      name: true,
+      createdByUserId: true
+    }
+  });
+
+  if (!group) {
+    throw new Error("You do not have access to this budget group.");
+  }
+
+  return group;
+}
+
+export async function getBudgetOverview(groupId: string, user: BudgetActor) {
+  const group = await requireBudgetGroupAccess(groupId, user);
+  const [members, transactions] = await Promise.all([
+    prisma.budgetGroupMember.findMany({
+      where: { groupId },
+      orderBy: [
+        {
+          user: {
+            role: "desc"
+          }
+        },
+        {
+          user: {
+            username: "asc"
+          }
+        }
+      ],
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            role: true
+          }
+        }
+      }
+    }),
+    prisma.transaction.findMany({
+      where: { groupId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        paidBy: {
+          select: {
+            id: true,
+            username: true
+          }
+        },
+        createdBy: {
+          select: {
+            id: true,
+            username: true
+          }
+        },
+        splits: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                username: true
+              }
+            }
+          },
+          orderBy: {
+            user: {
+              username: "asc"
+            }
+          }
+        }
+      }
+    })
+  ]);
+  const users = members.map((member) => member.user);
+
+  const unpaidTransactions = transactions.filter((transaction) => !transaction.isPaid);
+
+  const balances = users.map((user) => {
+    let paidCents = 0;
+    let owedCents = 0;
+
+    for (const transaction of unpaidTransactions) {
+      if (transaction.paidByUserId === user.id) {
+        paidCents += transaction.amountCents;
+      }
+
+      const split = transaction.splits.find((item) => item.userId === user.id);
+      if (split) {
+        owedCents += Math.round((transaction.amountCents * split.percentage) / 100);
+      }
+    }
+
+    return {
+      user,
+      paidCents,
+      owedCents,
+      balanceCents: paidCents - owedCents
+    };
+  });
+
+  return {
+    group,
+    users,
+    members,
+    transactions,
+    balances
+  };
+}
+
+export async function getBudgetGroupMembers(groupId: string, user: BudgetActor) {
+  const group = await requireBudgetGroupAccess(groupId, user);
+  const [members, users] = await Promise.all([
+    prisma.budgetGroupMember.findMany({
+      where: { groupId },
+      orderBy: [
+        {
+          user: {
+            role: "desc"
+          }
+        },
+        {
+          user: {
+            username: "asc"
+          }
+        }
+      ],
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            role: true,
+            createdAt: true
+          }
+        }
+      }
+    }),
+    prisma.user.findMany({
+      orderBy: [{ role: "desc" }, { username: "asc" }],
+      select: {
+        id: true,
+        username: true,
+        role: true
+      }
+    })
+  ]);
+
+  const memberIds = new Set(members.map((member) => member.userId));
+
+  return {
+    group,
+    members,
+    availableUsers: users.filter((candidate) => !memberIds.has(candidate.id))
+  };
+}
+
+export async function createBudgetGroup(input: {
+  name: string;
+  createdByUserId: string;
+  memberIds: string[];
+}) {
+  const uniqueMemberIds = Array.from(new Set([input.createdByUserId, ...input.memberIds]));
+
+  return prisma.budgetGroup.create({
+    data: {
+      name: input.name,
+      createdByUserId: input.createdByUserId,
+      members: {
+        create: uniqueMemberIds.map((userId) => ({
+          userId,
+          role: userId === input.createdByUserId ? Role.SUPERUSER : Role.USER
+        }))
+      }
+    }
+  });
+}
+
+export async function addBudgetGroupMember(groupId: string, userId: string, actor: BudgetActor) {
+  await requireBudgetGroupAccess(groupId, actor);
+
+  return prisma.budgetGroupMember.create({
+    data: {
+      groupId,
+      userId
+    }
+  });
+}
+
+export async function removeBudgetGroupMember(groupId: string, userId: string, actor: BudgetActor) {
+  await requireBudgetGroupAccess(groupId, actor);
+
+  const [memberCount, hasTransactions] = await Promise.all([
+    prisma.budgetGroupMember.count({ where: { groupId } }),
+    prisma.transaction.findFirst({
+      where: {
+        groupId,
+        OR: [
+          { paidByUserId: userId },
+          {
+            splits: {
+              some: { userId }
+            }
+          }
+        ]
+      },
+      select: { id: true }
+    })
+  ]);
+
+  if (memberCount <= 1) {
+    throw new Error("Keep at least one member in a budget group.");
+  }
+
+  if (hasTransactions) {
+    throw new Error("This member is used by existing transactions and cannot be removed.");
+  }
+
+  return prisma.budgetGroupMember.delete({
+    where: {
+      groupId_userId: {
+        groupId,
+        userId
+      }
+    }
+  });
+}
+
+export async function createBudgetUser(input: {
+  username: string;
+  passwordHash: string;
+  salt: string;
+  role?: Role;
+}) {
+  return prisma.user.create({
+    data: {
+      username: input.username,
+      passwordHash: input.passwordHash,
+      salt: input.salt,
+      role: input.role ?? Role.USER
+    }
+  });
+}
+
+export async function createTransaction(input: {
+  actor: BudgetActor;
+  groupId: string;
+  description: string;
+  amountCents: number;
+  paidByUserId: string;
+  isPaid: boolean;
+  createdByUserId: string;
+  splits: SplitInput[];
+}) {
+  validateSplits(input.splits);
+  await requireBudgetGroupAccess(input.groupId, input.actor);
+
+  const members = await prisma.budgetGroupMember.findMany({
+    where: { groupId: input.groupId },
+    select: { userId: true }
+  });
+  const memberIds = new Set(members.map((member) => member.userId));
+
+  if (!memberIds.has(input.paidByUserId)) {
+    throw new Error("Choose a valid payer.");
+  }
+
+  for (const split of input.splits) {
+    if (!memberIds.has(split.userId)) {
+      throw new Error("Splits can only include members of this budget group.");
+    }
+  }
+
+  return prisma.transaction.create({
+    data: {
+      groupId: input.groupId,
+      description: input.description,
+      amountCents: input.amountCents,
+      paidByUserId: input.paidByUserId,
+      isPaid: input.isPaid,
+      createdByUserId: input.createdByUserId,
+      splits: {
+        create: input.splits.map((split) => ({
+          userId: split.userId,
+          percentage: split.percentage
+        }))
+      }
+    }
+  });
+}
+
+export async function setTransactionPaid(transactionId: string, isPaid: boolean, user: BudgetActor) {
+  const transaction = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    select: { groupId: true }
+  });
+
+  if (!transaction) {
+    throw new Error("Transaction not found.");
+  }
+
+  await requireBudgetGroupAccess(transaction.groupId, user);
+
+  return prisma.transaction.update({
+    where: { id: transactionId },
+    data: { isPaid }
+  });
+}
+
+export async function deleteTransaction(transactionId: string, user: BudgetActor) {
+  const transaction = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    select: { groupId: true }
+  });
+
+  if (!transaction) {
+    throw new Error("Transaction not found.");
+  }
+
+  await requireBudgetGroupAccess(transaction.groupId, user);
+
+  return prisma.transaction.delete({
+    where: { id: transactionId }
+  });
+}

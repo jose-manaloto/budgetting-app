@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  SUPERUSER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  salt         String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions            Session[]
+  createdGroups       BudgetGroup[] @relation("CreatedGroups")
+  groupMemberships    BudgetGroupMember[]
+  paidTransactions    Transaction[] @relation("PaidBy")
+  createdTransactions Transaction[] @relation("CreatedBy")
+  splits              TransactionSplit[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model BudgetGroup {
+  id              String   @id @default(cuid())
+  name            String
+  createdByUserId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdBy    User                @relation("CreatedGroups", fields: [createdByUserId], references: [id])
+  members      BudgetGroupMember[]
+  transactions Transaction[]
+
+  @@index([createdByUserId])
+}
+
+model BudgetGroupMember {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  group BudgetGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model Transaction {
+  id              String   @id @default(cuid())
+  groupId         String
+  description     String
+  amountCents     Int
+  paidByUserId    String
+  isPaid          Boolean  @default(false)
+  createdByUserId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  group     BudgetGroup        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  paidBy    User               @relation("PaidBy", fields: [paidByUserId], references: [id])
+  createdBy User               @relation("CreatedBy", fields: [createdByUserId], references: [id])
+  splits    TransactionSplit[]
+
+  @@index([groupId])
+  @@index([paidByUserId])
+  @@index([createdByUserId])
+  @@index([isPaid])
+}
+
+model TransactionSplit {
+  id            String @id @default(cuid())
+  transactionId String
+  userId        String
+  percentage    Int
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([transactionId, userId])
+  @@index([userId])
+}

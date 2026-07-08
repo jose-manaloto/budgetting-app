@@ -1,0 +1,36 @@
+type IconProps = {
+  name:
+    | "add"
+    | "back"
+    | "cancel"
+    | "dashboard"
+    | "edit"
+    | "login"
+    | "logout"
+    | "paid"
+    | "save"
+    | "trash"
+    | "users";
+};
+
+export function Icon({ name }: IconProps) {
+  const paths = {
+    add: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z",
+    back: "M10.8 5.4 4.2 12l6.6 6.6 1.4-1.4L8 13h12v-2H8l4.2-4.2-1.4-1.4Z",
+    cancel: "m6.4 5 12.6 12.6-1.4 1.4L5 6.4 6.4 5Zm12.6 1.4L6.4 19 5 17.6 17.6 5 19 6.4Z",
+    dashboard: "M4 5h7v7H4V5Zm9 0h7v4h-7V5ZM4 14h7v5H4v-5Zm9-3h7v8h-7v-8Z",
+    edit: "M5 17.2V20h2.8L18.4 9.4l-2.8-2.8L5 17.2ZM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.5 1.5 3.8 3.8 1.5-1.5Z",
+    login: "M10 17v-3H3v-4h7V7l5 5-5 5Zm8-12h-6V3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6v-2h6V5Z",
+    logout: "M14 17v-3H7v-4h7V7l5 5-5 5ZM4 3h7v2H4v14h7v2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
+    paid: "m9.2 16.6-4.3-4.3 1.4-1.4 2.9 2.9 8.5-8.5 1.4 1.4-9.9 9.9Z",
+    save: "M5 3h12l2 2v16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 2v6h9V5H7Zm0 10v4h10v-4H7Z",
+    trash: "M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm3 2v8h2v-8H9Zm4 0v8h2v-8h-2Z",
+    users: "M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z"
+  };
+
+  return (
+    <svg className="button-icon" aria-hidden="true" viewBox="0 0 24 24">
+      <path d={paths[name]} />
+    </svg>
+  );
+}

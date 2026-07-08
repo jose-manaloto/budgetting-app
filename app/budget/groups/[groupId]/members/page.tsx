@@ -1,0 +1,125 @@
+import { Role } from "@prisma/client";
+import Link from "next/link";
+import { addBudgetGroupMemberAction, logoutAction, removeBudgetGroupMemberAction } from "@/app/actions";
+import { AppHeaderActions } from "@/app/AppHeaderActions";
+import { Icon } from "@/app/icons";
+import { requireSuperUser } from "@/lib/auth";
+import { getBudgetGroupMembers } from "@/lib/budget";
+
+export const dynamic = "force-dynamic";
+
+type GroupMembersPageProps = {
+  params: Promise<{
+    groupId: string;
+  }>;
+  searchParams?: Promise<{
+    error?: string;
+    memberAdded?: string;
+    memberRemoved?: string;
+  }>;
+};
+
+export default async function GroupMembersPage({ params, searchParams }: GroupMembersPageProps) {
+  const [{ groupId }, currentUser, urlParams] = await Promise.all([params, requireSuperUser(), searchParams]);
+  const { group, members, availableUsers } = await getBudgetGroupMembers(groupId, currentUser);
+
+  return (
+    <main className="app-shell">
+      <header className="app-nav">
+        <Link className="brand" href={`/budget/groups/${groupId}`}>
+          Budgetting
+        </Link>
+        <AppHeaderActions>
+          <span className="muted">Signed in as {currentUser.username}</span>
+          <Link className="button button-secondary button-small" href={`/budget/groups/${groupId}`}>
+            <Icon name="back" />
+            Group
+          </Link>
+          <Link className="button button-secondary button-small" href="/budget/users">
+            <Icon name="users" />
+            Global users
+          </Link>
+          <form action={logoutAction}>
+            <button className="button button-small" type="submit">
+              <Icon name="logout" />
+              Logout
+            </button>
+          </form>
+        </AppHeaderActions>
+      </header>
+
+      <section className="page-heading">
+        <div>
+          <p className="eyebrow">Members</p>
+          <h1>{group.name}</h1>
+          <p>Choose which global users can participate in this budget group.</p>
+        </div>
+      </section>
+
+      {urlParams?.error ? <div className="message message-error">{urlParams.error}</div> : null}
+      {urlParams?.memberAdded ? <div className="message">Member added.</div> : null}
+      {urlParams?.memberRemoved ? <div className="message">Member removed.</div> : null}
+
+      <section className="grid-two section">
+        <article className="card">
+          <h2>Add member</h2>
+          {availableUsers.length === 0 ? (
+            <p className="muted">All global users are already members.</p>
+          ) : (
+            <form action={addBudgetGroupMemberAction}>
+              <input name="groupId" type="hidden" value={groupId} />
+              <label>
+                User
+                <select name="userId" required>
+                  {availableUsers.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.username}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="button" type="submit">
+                <Icon name="add" />
+                Add member
+              </button>
+            </form>
+          )}
+        </article>
+
+        <article className="card">
+          <h2>Current members</h2>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Global role</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {members.map((member) => (
+                <tr key={member.id}>
+                  <td>{member.user.username}</td>
+                  <td>
+                    <span className={`pill ${member.user.role === Role.SUPERUSER ? "" : "pill-muted"}`}>
+                      {member.user.role === Role.SUPERUSER ? "Super user" : "User"}
+                    </span>
+                  </td>
+                  <td>
+                    <form action={removeBudgetGroupMemberAction}>
+                      <input name="groupId" type="hidden" value={groupId} />
+                      <input name="userId" type="hidden" value={member.userId} />
+                      <button className="button button-secondary button-small" type="submit">
+                        Remove
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </article>
+      </section>
+    </main>
+  );
+}
