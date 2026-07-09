@@ -1138,6 +1138,40 @@ input[type="checkbox"] {
   border-top: 1px dashed var(--border);
 }
 
+.transaction-description-cell {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.transaction-description-title {
+  line-height: 1.35;
+}
+
+.transaction-description-title.is-clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.transaction-description-toggle {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.transaction-description-toggle:hover {
+  color: var(--primary);
+}
+
 .receipt-items-list li {
   padding: 0.35rem 0;
   color: var(--muted);
@@ -1199,6 +1233,7 @@ input[type="checkbox"] {
 }
 
 .message {
+  margin-bottom: 1rem;
   padding: 0.8rem 1rem;
   border-radius: 14px;
   background: var(--message-bg);
@@ -1596,13 +1631,20 @@ input[type="checkbox"] {
 
   .group-summary-widget {
     display: block;
+    margin-top: 0.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .group-mobile-tabs {
+    padding-top: 1rem;
   }
 
   .group-mobile-tabs__nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
-    margin: 0.75rem 0 0.5rem;
+    margin: 0 0 0.75rem;
   }
 
   .group-mobile-tabs__tab {
@@ -1628,6 +1670,10 @@ input[type="checkbox"] {
 
   .group-mobile-tabs__panel:not(.is-active) {
     display: none;
+  }
+
+  .group-mobile-tabs__panel.is-active {
+    padding-top: 0.25rem;
   }
 
   .group-members-panel {

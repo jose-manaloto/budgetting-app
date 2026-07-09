@@ -4,7 +4,7 @@ import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
 import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
 import { EditTransactionModal } from "@/app/budget/EditTransactionModal";
-import { ReceiptItemsNote } from "@/app/budget/ReceiptItemsNote";
+import { TransactionDescriptionCell } from "@/app/budget/TransactionDescriptionCell";
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { GroupMobileTabs } from "@/app/budget/GroupMobileTabs";
@@ -137,10 +137,11 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                 return (
                 <tr key={transaction.id}>
                   <td data-label="For">
-                    <strong>{transaction.description}</strong>
-                    {transaction.receiptItems ? <ReceiptItemsNote items={transaction.receiptItems} /> : null}
-                    <br />
-                    <span className="muted">Created by {transaction.createdBy.username}</span>
+                    <TransactionDescriptionCell
+                      createdBy={transaction.createdBy.username}
+                      description={transaction.description}
+                      receiptItems={transaction.receiptItems}
+                    />
                   </td>
                   <td data-label="Date">{formatAucklandDate(transaction.transactionDate)}</td>
                   <td data-label="Amount">{formatCurrency(transaction.amountCents)}</td>
