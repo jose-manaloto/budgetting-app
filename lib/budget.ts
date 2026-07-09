@@ -9,6 +9,7 @@ import {
   type TransactionPageLimit
 } from "@/lib/transaction-pagination";
 import { formatReceiptItems } from "@/lib/receipt-ocr";
+import { simplifyDebts } from "@/lib/settle-debts";
 
 type BudgetActor = {
   id: string;
@@ -486,6 +487,7 @@ export async function getBudgetOverview(
   const balances = users.map((user) => {
     let paidCents = 0;
     let owedCents = 0;
+    let balanceCents = 0;
 
     for (const transaction of unpaidTransactions) {
       const hasUnpaidSplit = transaction.splits.some((split) => !split.isPaid);
@@ -496,11 +498,21 @@ export async function getBudgetOverview(
 
       if (transaction.paidByUserId === user.id) {
         paidCents += transaction.amountCents;
+
+        for (const split of transaction.splits) {
+          if (split.isPaid || split.userId === user.id) {
+            continue;
+          }
+
+          balanceCents += Math.round((transaction.amountCents * split.percentage) / 100);
+        }
       }
 
       const split = transaction.splits.find((item) => item.userId === user.id);
       if (split && !split.isPaid) {
-        owedCents += Math.round((transaction.amountCents * split.percentage) / 100);
+        const shareCents = Math.round((transaction.amountCents * split.percentage) / 100);
+        owedCents += shareCents;
+        balanceCents -= shareCents;
       }
     }
 
@@ -508,9 +520,17 @@ export async function getBudgetOverview(
       user,
       paidCents,
       owedCents,
-      balanceCents: paidCents - owedCents
+      balanceCents
     };
   });
+
+  const settlements = simplifyDebts(
+    balances.map(({ user, balanceCents }) => ({
+      userId: user.id,
+      username: user.username,
+      balanceCents
+    }))
+  );
 
   return {
     group,
@@ -518,6 +538,7 @@ export async function getBudgetOverview(
     members,
     transactions,
     balances,
+    settlements,
     userSummary: {
       totalSpendCents,
       totalOwingCents
@@ -837,6 +858,24 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
     where: { id: splitId },
     data: { isPaid }
   });
+}
+
+export async function settleAllSplits(groupId: string, user: BudgetActor) {
+  await requireBudgetGroupAccess(groupId, user);
+
+  const result = await prisma.transactionSplit.updateMany({
+    where: {
+      isPaid: false,
+      transaction: { groupId }
+    },
+    data: { isPaid: true }
+  });
+
+  if (result.count === 0) {
+    throw new Error("Everyone is already settled.");
+  }
+
+  return result;
 }
 
 export async function setTransactionSplitsPaid(transactionId: string, isPaid: boolean, user: BudgetActor) {

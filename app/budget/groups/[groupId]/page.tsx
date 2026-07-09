@@ -8,6 +8,7 @@ import { TransactionDescriptionCell } from "@/app/budget/TransactionDescriptionC
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
 import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { GroupMobileTabs } from "@/app/budget/GroupMobileTabs";
+import { SettlementList } from "@/app/budget/SettlementList";
 import { SummaryMetricCard } from "@/app/budget/SummaryMetricCard";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
 import { ToggleTransactionPaidForm } from "@/app/budget/ToggleTransactionPaidForm";
@@ -74,20 +75,23 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
   }));
 
   const membersPanel = (
-    <section className="stats-grid group-members-panel" aria-label="Current balances">
-      {overview.balances.map(({ user, paidCents, owedCents, balanceCents }) => (
-        <article className="stat" key={user.id}>
-          <p className="eyebrow">{user.role === Role.SUPERUSER ? "Admin" : "User"}</p>
-          <h2>{user.username}</h2>
-          <p className={balanceCents >= 0 ? "balance-positive" : "balance-negative"}>
-            {formatCurrency(balanceCents)}
-          </p>
-          <p className="muted">
-            Paid {formatCurrency(paidCents)} · Owes {formatCurrency(owedCents)}
-          </p>
-        </article>
-      ))}
-    </section>
+    <>
+      <SettlementList groupId={groupId} settlements={overview.settlements} userToneById={userToneById} />
+      <section className="stats-grid group-members-panel" aria-label="Current balances">
+        {overview.balances.map(({ user, paidCents, owedCents, balanceCents }) => (
+          <article className="stat" key={user.id}>
+            <p className="eyebrow">{user.role === Role.SUPERUSER ? "Admin" : "User"}</p>
+            <h2>{user.username}</h2>
+            <p className={balanceCents >= 0 ? "balance-positive" : "balance-negative"}>
+              {formatCurrency(balanceCents)}
+            </p>
+            <p className="muted">
+              Paid {formatCurrency(paidCents)} · Owes {formatCurrency(owedCents)}
+            </p>
+          </article>
+        ))}
+      </section>
+    </>
   );
 
   const transactionsPanel = (
@@ -258,10 +262,13 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
 
       <section className="group-summary-widget">
         <SummaryMetricCard
+          groupId={groupId}
           leftLabel="Total spend"
           leftValue={formatCurrency(overview.userSummary.totalSpendCents)}
           rightLabel="Total owing"
           rightValue={formatCurrency(overview.userSummary.totalOwingCents)}
+          settlements={overview.settlements}
+          userToneById={userToneById}
         />
       </section>
 

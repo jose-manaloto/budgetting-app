@@ -15,6 +15,7 @@ import {
   parseAucklandDateInput,
   removeBudgetGroupMember,
   setSplitPaid,
+  settleAllSplits,
   setTransactionSplitsPaid,
   updateTransaction
 } from "@/lib/budget";
@@ -384,6 +385,31 @@ export async function togglePaidWithFeedbackAction(
   return {
     successKey: Date.now(),
     isPaid
+  };
+}
+
+export async function settleAllWithFeedbackAction(
+  _state: TogglePaidState,
+  formData: FormData
+): Promise<TogglePaidState> {
+  const user = await requireUser();
+
+  const groupId = getString(formData, "groupId");
+
+  try {
+    await settleAllSplits(groupId, user);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Something went wrong.";
+    return {
+      successKey: Date.now(),
+      isPaid: false,
+      error: message
+    };
+  }
+
+  return {
+    successKey: Date.now(),
+    isPaid: true
   };
 }
 
