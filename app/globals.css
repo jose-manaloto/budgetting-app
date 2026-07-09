@@ -661,30 +661,50 @@ main {
 
 .summary-metric-card {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--surface-strong) 0%, var(--card-bg) 100%);
+  box-shadow: var(--shadow);
 }
 
 .summary-metric-card__metric {
   display: grid;
   gap: 0.35rem;
+  align-content: center;
+  min-width: 0;
 }
 
-.summary-metric-card__metric span {
+.summary-metric-card__divider {
+  width: 1px;
+  margin: 0.2rem 0.85rem;
+  background: var(--border);
+}
+
+.summary-metric-card__label {
   color: var(--muted);
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
-.summary-metric-card__metric strong {
+.summary-metric-card__value {
   color: var(--primary-dark);
-  font-size: clamp(1.35rem, 5vw, 1.85rem);
-  line-height: 1.1;
+  font-size: clamp(1.35rem, 5vw, 1.75rem);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-metric-card__value--owing {
+  color: var(--ink);
 }
 
 .group-summary-widget {
   display: none;
-  margin-top: 1rem;
 }
 
 .group-mobile-tabs__nav {
@@ -1631,9 +1651,24 @@ input[type="checkbox"] {
 
   .group-summary-widget {
     display: block;
+    width: 100%;
     margin-top: 0.25rem;
+    margin-bottom: 0;
     padding-bottom: 1rem;
     border-bottom: 1px solid var(--border);
+  }
+
+  .group-summary-widget .summary-metric-card {
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+  }
+
+  .group-summary-widget .summary-metric-card__divider {
+    margin-inline: 0.65rem;
+  }
+
+  .group-summary-widget .summary-metric-card__value {
+    font-size: clamp(1.25rem, 6vw, 1.55rem);
   }
 
   .group-mobile-tabs {

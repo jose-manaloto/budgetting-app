@@ -14,14 +14,15 @@ export function SummaryMetricCard({
   className = ""
 }: SummaryMetricCardProps) {
   return (
-    <article className={`summary-metric-card hero-card ${className}`.trim()}>
+    <article className={`summary-metric-card ${className}`.trim()}>
       <div className="summary-metric-card__metric">
-        <span>{leftLabel}</span>
-        <strong>{leftValue}</strong>
+        <span className="summary-metric-card__label">{leftLabel}</span>
+        <strong className="summary-metric-card__value">{leftValue}</strong>
       </div>
+      <div aria-hidden="true" className="summary-metric-card__divider" />
       <div className="summary-metric-card__metric">
-        <span>{rightLabel}</span>
-        <strong>{rightValue}</strong>
+        <span className="summary-metric-card__label">{rightLabel}</span>
+        <strong className="summary-metric-card__value summary-metric-card__value--owing">{rightValue}</strong>
       </div>
     </article>
   );
