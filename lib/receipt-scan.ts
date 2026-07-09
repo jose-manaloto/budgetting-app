@@ -1,4 +1,10 @@
 const MAX_PDF_PAGES = 3;
+const PDF_TEXT_Y_TOLERANCE = 4;
+
+type PdfTextItem = {
+  str: string;
+  transform: number[];
+};
 
 export function isReceiptPdf(file: File) {
   return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -24,6 +30,65 @@ async function loadPdfJs() {
   }
 
   return pdfjs;
+}
+
+function groupTextItemsIntoLines(items: PdfTextItem[]) {
+  const positioned = items
+    .filter((item) => item.str.trim())
+    .map((item) => ({
+      str: item.str.trim(),
+      x: item.transform[4],
+      y: item.transform[5]
+    }));
+
+  const lines: Array<{ y: number; parts: Array<{ x: number; str: string }> }> = [];
+
+  for (const item of positioned) {
+    const line = lines.find((entry) => Math.abs(entry.y - item.y) <= PDF_TEXT_Y_TOLERANCE);
+
+    if (line) {
+      line.parts.push({ x: item.x, str: item.str });
+      continue;
+    }
+
+    lines.push({ y: item.y, parts: [{ x: item.x, str: item.str }] });
+  }
+
+  return lines
+    .sort((left, right) => right.y - left.y)
+    .map((line) =>
+      line.parts
+        .sort((left, right) => left.x - right.x)
+        .map((part) => part.str)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim()
+    )
+    .filter(Boolean);
+}
+
+function isUsablePdfText(text: string) {
+  const trimmed = text.trim();
+
+  return trimmed.length >= 40 && /[a-zA-Z]{3,}/.test(trimmed) && /\d/.test(trimmed);
+}
+
+async function extractPdfText(file: File, onProgress?: (message: string) => void) {
+  const pdfjs = await loadPdfJs();
+  onProgress?.("Reading PDF text...");
+  const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES);
+  const pageTexts: string[] = [];
+
+  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+    onProgress?.(`Reading PDF page ${pageNumber} of ${pageCount}...`);
+    const page = await pdf.getPage(pageNumber);
+    const textContent = await page.getTextContent();
+    const lines = groupTextItemsIntoLines(textContent.items as PdfTextItem[]);
+    pageTexts.push(lines.join("\n"));
+  }
+
+  return pageTexts.join("\n").trim();
 }
 
 async function pdfFileToImageBlobs(file: File, onProgress?: (message: string) => void) {
@@ -70,12 +135,8 @@ async function pdfFileToImageBlobs(file: File, onProgress?: (message: string) =>
   return blobs;
 }
 
-export async function scanReceiptFile(file: File, onProgress?: (message: string) => void) {
-  assertReceiptFile(file);
-
+async function ocrSources(sources: Array<File | Blob>, onProgress?: (message: string) => void) {
   const { createWorker } = await import("tesseract.js");
-  const sources = isReceiptPdf(file) ? await pdfFileToImageBlobs(file, onProgress) : [file];
-
   const worker = await createWorker("eng", undefined, {
     logger(message) {
       if (message.status === "recognizing text") {
@@ -100,4 +161,23 @@ export async function scanReceiptFile(file: File, onProgress?: (message: string)
   }
 
   return text.trim();
+}
+
+export async function scanReceiptFile(file: File, onProgress?: (message: string) => void) {
+  assertReceiptFile(file);
+
+  if (isReceiptPdf(file)) {
+    const nativeText = await extractPdfText(file, onProgress);
+
+    if (isUsablePdfText(nativeText)) {
+      onProgress?.("Using PDF text layer.");
+      return nativeText;
+    }
+
+    onProgress?.("No text layer found, scanning with OCR...");
+    const renderedPages = await pdfFileToImageBlobs(file, onProgress);
+    return ocrSources(renderedPages, onProgress);
+  }
+
+  return ocrSources([file], onProgress);
 }

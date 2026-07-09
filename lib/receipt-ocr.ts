@@ -1,18 +1,28 @@
 const RECEIPT_END_MARKERS =
-  /^(total|sub\s*total|subtotal|gst|tax|vat|amount\s*due|balance\s*due|change|rounding|eftpos|visa|mastercard|cash|debit|credit|thank\s*you|qty|gratuity|tip)/i;
+  /^(paid\s+with\b|includes\s+gst\b|sub\s*total|subtotal|thank\s*you|change\b|gratuity|tip\b|rounding\b)/i;
 const PRICE_ONLY_LINE = /^[\s$€£NZD]*[\d.,]+\s*$/i;
 const HEADER_SKIP =
-  /^(welcome|receipt|invoice|tax\s*invoice|abn|phone|tel|www\.|http|date|time|store|branch|operator|server|table|order)/i;
+  /^(welcome|below\s+is|thank\s+you\s+for|receipt|invoice|tax\s*invoice|abn|phone|tel|www\.|http|date|time|store|branch|operator|server|table|order|gst\s+number|site:|transaction\s+reference)/i;
+const MONEY_AMOUNT = /[$€£]?\s*(\d{1,4}(?:[.,]\d{2,3}))(?:\s*\/\s*[a-z]+)?/i;
 const PRICED_SEGMENT =
-  /(.+?)\s+[$€£NZD]*\s*(\d{1,4}[.,]\d{2})(?=\s+.+?\s+[$€£NZD]*\s*\d{1,4}[.,]\d{2}|\s*$)/gi;
-const TRAILING_PRICE = /^(.+?)\s+[$€£NZD]*\s*(\d{1,4}[.,]\d{2})$/i;
+  /(.+?)\s+[$€£NZD]*\s*(\d{1,4}(?:[.,]\d{2,3})(?:\s*\/\s*[a-z]+)?)(?=\s+.+?\s+[$€£NZD]*\s*\d{1,4}(?:[.,]\d{2,3})|\s*$)/gi;
+const TRAILING_PRICE = /^(.+?)\s+[$€£NZD]*\s*(\d{1,4}(?:[.,]\d{2,3})(?:\s*\/\s*[a-z]+)?)$/i;
+const TRAILING_UNIT = /^(.+?)\s+(\d+(?:[.,]\d+)?\s*[a-z]{1,4})$/i;
+
+const TOTAL_LINE_CHECKS: Array<{ priority: number; test: (line: string) => boolean }> = [
+  { priority: 1, test: (line) => /^(?:grand\s+)?total\b/i.test(line) && !/sub\s*total/i.test(line) },
+  { priority: 2, test: (line) => /^paid\s+with\b/i.test(line) },
+  { priority: 3, test: (line) => /^amount\s+(?:due|paid)\b/i.test(line) },
+  { priority: 4, test: (line) => /^balance\s+due\b/i.test(line) },
+  { priority: 5, test: (line) => /\btotal\b/i.test(line) && !/sub\s*total/i.test(line) }
+];
 
 function normalizeLine(line: string) {
   return line.replace(/\s+/g, " ").trim();
 }
 
 function stripTrailingPrice(line: string) {
-  return line.replace(/\s{2,}[$€£]?\s*[\d.,]+\s*$/, "").trim();
+  return line.replace(/\s{2,}[$€£]?\s*[\d.,]+(?:\s*\/\s*[a-z]+)?\s*$/i, "").trim();
 }
 
 function formatPrice(price: string) {
@@ -44,7 +54,24 @@ function formatItemLine(name: string, price?: string | null) {
     return cleanedName;
   }
 
+  if (/^\d+(?:[.,]\d+)?\s*\/\s*[a-z]+$/i.test(price)) {
+    return `${cleanedName} · $${price.replace(/\s+/g, "")}`;
+  }
+
+  if (/^\d+(?:[.,]\d+)?\s*[a-z]{1,4}$/i.test(price)) {
+    return `${cleanedName} · ${price.replace(/\s+/g, "")}`;
+  }
+
   return `${cleanedName} · $${formatPrice(price)}`;
+}
+
+function lineHasPrice(line: string) {
+  return MONEY_AMOUNT.test(line) || TRAILING_UNIT.test(line);
+}
+
+function extractTrailingAmount(line: string) {
+  const moneyMatch = line.match(/[$€£]?\s*(\d{1,4}(?:[.,]\d{2}))\s*$/);
+  return moneyMatch ? moneyMatch[1] : null;
 }
 
 function extractPricedSegments(line: string) {
@@ -64,7 +91,12 @@ function extractPricedSegments(line: string) {
 
   const trailingMatch = line.match(TRAILING_PRICE);
   if (trailingMatch) {
-    return [{ name: trailingMatch[1], price: trailingMatch[2] }];
+    return [{ name: trailingMatch[1], price: trailingMatch[2].replace(/\s+/g, "") }];
+  }
+
+  const unitMatch = line.match(TRAILING_UNIT);
+  if (unitMatch) {
+    return [{ name: unitMatch[1], price: unitMatch[2].replace(/\s+/g, "") }];
   }
 
   const stripped = stripTrailingPrice(line);
@@ -73,6 +105,14 @@ function extractPricedSegments(line: string) {
   }
 
   return [];
+}
+
+function shouldStartItems(line: string) {
+  if (HEADER_SKIP.test(line) || line.length < 3) {
+    return false;
+  }
+
+  return lineHasPrice(line) || /^date\s+and\s+time:/i.test(line);
 }
 
 export function formatReceiptItems(text: string) {
@@ -120,7 +160,7 @@ export function extractReceiptItems(ocrText: string) {
     }
 
     if (!started) {
-      if (HEADER_SKIP.test(line) || line.length < 3) {
+      if (!shouldStartItems(line)) {
         continue;
       }
 
@@ -146,7 +186,7 @@ export function extractReceiptItems(ocrText: string) {
     }
   }
 
-  return formatReceiptItems(items.join("\n"));
+  return items.join("\n");
 }
 
 export function extractReceiptTotal(ocrText: string) {
@@ -155,17 +195,29 @@ export function extractReceiptTotal(ocrText: string) {
     .map(normalizeLine)
     .filter(Boolean);
 
+  const candidates: Array<{ priority: number; amount: string }> = [];
+
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     const line = lines[index];
-    if (!/total/i.test(line)) {
-      continue;
-    }
 
-    const match = line.match(/[$€£]?\s*([\d.,]+)\s*$/);
-    if (match) {
-      return match[1].replace(/,/g, "");
+    for (const { priority, test } of TOTAL_LINE_CHECKS) {
+      if (!test(line)) {
+        continue;
+      }
+
+      const amount = extractTrailingAmount(line);
+      if (amount) {
+        candidates.push({ priority, amount });
+      }
+
+      break;
     }
   }
 
-  return null;
+  if (candidates.length === 0) {
+    return null;
+  }
+
+  candidates.sort((left, right) => left.priority - right.priority);
+  return candidates[0].amount.replace(/,/g, "");
 }
