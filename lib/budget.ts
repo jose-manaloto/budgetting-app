@@ -274,6 +274,28 @@ export function validateSplits(splits: SplitInput[]) {
   }
 }
 
+function splitIsPaidForUser({
+  userId,
+  paidByUserId,
+  previousIsPaid = false,
+  previousPaidByUserId
+}: {
+  userId: string;
+  paidByUserId: string;
+  previousIsPaid?: boolean;
+  previousPaidByUserId?: string;
+}) {
+  if (userId === paidByUserId) {
+    return true;
+  }
+
+  if (previousPaidByUserId && userId === previousPaidByUserId && previousPaidByUserId !== paidByUserId) {
+    return false;
+  }
+
+  return previousIsPaid;
+}
+
 export async function getBudgetGroupsForUser(user: BudgetActor) {
   return prisma.budgetGroup.findMany({
     where:
@@ -697,7 +719,10 @@ export async function createTransaction(input: {
         create: input.splits.map((split) => ({
           userId: split.userId,
           percentage: split.percentage,
-          isPaid: false
+          isPaid: splitIsPaidForUser({
+            userId: split.userId,
+            paidByUserId: input.paidByUserId
+          })
         }))
       }
     }
@@ -720,7 +745,9 @@ export async function updateTransaction(input: {
 
   const existing = await prisma.transaction.findUnique({
     where: { id: input.transactionId },
-    include: {
+    select: {
+      groupId: true,
+      paidByUserId: true,
       splits: {
         select: {
           userId: true,
@@ -770,7 +797,12 @@ export async function updateTransaction(input: {
         create: input.splits.map((split) => ({
           userId: split.userId,
           percentage: split.percentage,
-          isPaid: paidStatusByUserId.get(split.userId) ?? false
+          isPaid: splitIsPaidForUser({
+            userId: split.userId,
+            paidByUserId: input.paidByUserId,
+            previousIsPaid: paidStatusByUserId.get(split.userId),
+            previousPaidByUserId: existing.paidByUserId
+          })
         }))
       }
     }
@@ -781,9 +813,11 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
   const split = await prisma.transactionSplit.findUnique({
     where: { id: splitId },
     select: {
+      userId: true,
       transaction: {
         select: {
-          groupId: true
+          groupId: true,
+          paidByUserId: true
         }
       }
     }
@@ -795,6 +829,10 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
 
   await requireBudgetGroupAccess(split.transaction.groupId, user);
 
+  if (!isPaid && split.userId === split.transaction.paidByUserId) {
+    throw new Error("The payer's share stays marked paid.");
+  }
+
   return prisma.transactionSplit.update({
     where: { id: splitId },
     data: { isPaid }
@@ -804,7 +842,7 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
 export async function setTransactionSplitsPaid(transactionId: string, isPaid: boolean, user: BudgetActor) {
   const transaction = await prisma.transaction.findUnique({
     where: { id: transactionId },
-    select: { groupId: true }
+    select: { groupId: true, paidByUserId: true }
   });
 
   if (!transaction) {
@@ -813,9 +851,21 @@ export async function setTransactionSplitsPaid(transactionId: string, isPaid: bo
 
   await requireBudgetGroupAccess(transaction.groupId, user);
 
+  if (!isPaid) {
+    return prisma.transactionSplit.updateMany({
+      where: {
+        transactionId,
+        userId: {
+          not: transaction.paidByUserId
+        }
+      },
+      data: { isPaid: false }
+    });
+  }
+
   return prisma.transactionSplit.updateMany({
     where: { transactionId },
-    data: { isPaid }
+    data: { isPaid: true }
   });
 }
 
