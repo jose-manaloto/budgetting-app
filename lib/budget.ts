@@ -120,6 +120,16 @@ export function centsToAmountInput(cents: number) {
   return (cents / 100).toFixed(2);
 }
 
+export function defaultSplitPercentage(index: number, totalUsers: number) {
+  if (totalUsers === 0) {
+    return 0;
+  }
+
+  const base = Math.floor(100 / totalUsers);
+  const remainder = 100 % totalUsers;
+  return base + (index < remainder ? 1 : 0);
+}
+
 export function getAucklandDateInputValue(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: aucklandTimeZone,
@@ -315,6 +325,17 @@ export async function getBudgetGroupsForUser(user: BudgetActor) {
         select: {
           id: true,
           username: true
+        }
+      },
+      members: {
+        orderBy: [{ user: { role: "desc" } }, { user: { username: "asc" } }],
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true
+            }
+          }
         }
       },
       _count: {

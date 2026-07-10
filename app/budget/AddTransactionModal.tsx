@@ -40,10 +40,10 @@ export function AddTransactionModal({
       </button>
 
       <FormModal
-        description={`Add a shared cost for ${groupName}, choose who paid, and split it across group members.`}
+        description="Choose who paid and split the cost across group members."
         isOpen={isOpen}
         size="wide"
-        title="Add transaction"
+        title={`Add to ${groupName}`}
         onClose={() => setIsOpen(false)}
       >
         {users.length === 0 ? (

@@ -17,7 +17,7 @@ import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput } from "@/lib/budget";
+import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput, defaultSplitPercentage } from "@/lib/budget";
 import { parseTransactionAmountSearch, parseTransactionDescriptionSearch, parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit, parseUrlSearchParam } from "@/lib/transaction-pagination";
 import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
@@ -58,20 +58,10 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
   const canManageGroup = currentUser.role === Role.SUPERUSER;
   const userToneById = buildUserToneMap(overview.users.map((user) => user.id));
 
-  function defaultSplit(index: number, totalUsers: number) {
-    if (totalUsers === 0) {
-      return 0;
-    }
-
-    const base = Math.floor(100 / totalUsers);
-    const remainder = 100 % totalUsers;
-    return base + (index < remainder ? 1 : 0);
-  }
-
   const transactionUsers = overview.users.map((user, index) => ({
     id: user.id,
     username: user.username,
-    defaultPercentage: defaultSplit(index, overview.users.length)
+    defaultPercentage: defaultSplitPercentage(index, overview.users.length)
   }));
 
   const membersPanel = (

@@ -2,13 +2,14 @@ import { Role } from "@prisma/client";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
+import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
 import { CreateGroupModal } from "@/app/budget/CreateGroupModal";
 import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { formatCurrency, getBudgetGroupsForUser, getMonthlyOverviewForUser } from "@/lib/budget";
+import { defaultSplitPercentage, formatCurrency, getAucklandDateInputValue, getBudgetGroupsForUser, getMonthlyOverviewForUser } from "@/lib/budget";
 import { prisma } from "@/lib/db";
 import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
@@ -39,6 +40,7 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
       : Promise.resolve([])
   ]);
   const showGroupNames = groups.length > 1;
+  const defaultDate = getAucklandDateInputValue();
 
   return (
     <main className="app-shell">
@@ -129,7 +131,14 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
                 </tr>
               </thead>
               <tbody>
-                {groups.map((group) => (
+                {groups.map((group) => {
+                  const transactionUsers = group.members.map((member, index) => ({
+                    id: member.user.id,
+                    username: member.user.username,
+                    defaultPercentage: defaultSplitPercentage(index, group.members.length)
+                  }));
+
+                  return (
                   <tr key={group.id}>
                     <td data-label="Name">
                       <strong>{group.name}</strong>
@@ -139,6 +148,15 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
                     <td data-label="Created by">{group.createdBy.username}</td>
                     <td data-label="Action">
                       <div className="row-actions">
+                        <AddTransactionModal
+                          currentUserId={currentUser.id}
+                          defaultDate={defaultDate}
+                          groupId={group.id}
+                          groupName={group.name}
+                          triggerClassName="button button-secondary button-small"
+                          triggerLabel="Add"
+                          users={transactionUsers}
+                        />
                         <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${group.id}`}>
                           <Icon name="dashboard" />
                           Open
@@ -162,7 +180,8 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           )}
