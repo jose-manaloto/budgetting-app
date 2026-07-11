@@ -262,7 +262,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
           ) : null}
         </div>
         {canManageGroup ? (
-          <div className="row-actions">
+          <div className="row-actions page-heading-actions">
             <ToggleGroupArchiveForm groupId={groupId} archivedAt={overview.group.archivedAt} />
             <DeleteGroupForm
               groupId={groupId}
