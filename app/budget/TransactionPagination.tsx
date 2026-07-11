@@ -6,6 +6,7 @@ import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import {
   buildGroupBudgetHref,
+  getPaginationPages,
   transactionPageLimits,
   type TransactionFilter,
   type TransactionPageLimit
@@ -97,6 +98,7 @@ export function TransactionPagination({
 
   const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
   const rangeEnd = Math.min(page * limit, total);
+  const paginationPages = getPaginationPages(page, totalPages);
   const filterLabel = filter === "unpaid" ? "unpaid" : filter === "paid" ? "paid" : "";
   const emptyMessage = hasSearch
     ? "No transactions match your search"
@@ -185,9 +187,32 @@ export function TransactionPagination({
                 Previous
               </LoadingLink>
             )}
-            <span className="transaction-page-status muted">
-              Page {page} of {totalPages}
-            </span>
+            <div className="transaction-page-numbers" aria-label="Transaction pages">
+              {paginationPages.map((item, index) =>
+                item === "ellipsis" ? (
+                  <span className="transaction-page-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">
+                    …
+                  </span>
+                ) : item === page ? (
+                  <span
+                    className="transaction-page-number is-active"
+                    key={item}
+                    aria-current="page"
+                  >
+                    {item}
+                  </span>
+                ) : (
+                  <LoadingLink
+                    className="transaction-page-number"
+                    href={buildGroupBudgetHref(groupId, { ...listOptions, page: item })}
+                    key={item}
+                    scroll={false}
+                  >
+                    {item}
+                  </LoadingLink>
+                )
+              )}
+            </div>
             {page >= totalPages ? (
               <span className="button button-secondary button-small" aria-disabled="true">
                 Next

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { ThemeInit } from "@/app/ThemeInit";
 import { ThemeProvider } from "@/app/ThemeProvider";
-import { ThemeScript } from "@/app/ThemeScript";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <ThemeScript />
+        <ThemeInit />
         <link id="site-favicon" rel="icon" href="/favicon-light.svg" type="image/svg+xml" />
         <link id="site-apple-icon" rel="apple-touch-icon" href="/favicon-light.svg" />
       </head>

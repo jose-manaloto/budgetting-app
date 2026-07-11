@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { type MouseEvent, type ReactNode, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
 type LoadingLinkProps = {
   children: ReactNode;
@@ -11,15 +11,23 @@ type LoadingLinkProps = {
   scroll?: boolean;
 };
 
+function canonicalHref(pathname: string, search: string) {
+  const params = new URLSearchParams(search);
+  const sorted = [...params.entries()].sort(([left], [right]) => left.localeCompare(right));
+  const normalized = new URLSearchParams(sorted);
+  const query = normalized.toString();
+
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 function normalizeHref(href: string) {
-  const url = new URL(href, "http://nudget.local");
-  const query = url.searchParams.toString();
-  return query ? `${url.pathname}?${query}` : url.pathname;
+  const url = new URL(href, "http://budget.local");
+
+  return canonicalHref(url.pathname, url.search.slice(1));
 }
 
 function getCurrentHref(pathname: string, searchParams: { toString(): string }) {
-  const query = searchParams.toString();
-  return query ? `${pathname}?${query}` : pathname;
+  return canonicalHref(pathname, searchParams.toString());
 }
 
 export function LoadingLink({ children, className, href, scroll = true }: LoadingLinkProps) {
@@ -28,6 +36,16 @@ export function LoadingLink({ children, className, href, scroll = true }: Loadin
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const currentHref = getCurrentHref(pathname, searchParams);
   const isLoading = pendingHref !== null && normalizeHref(pendingHref) !== currentHref;
+
+  useEffect(() => {
+    if (pendingHref === null) {
+      return;
+    }
+
+    if (normalizeHref(pendingHref) === currentHref) {
+      setPendingHref(null);
+    }
+  }, [currentHref, pendingHref]);
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -38,6 +56,10 @@ export function LoadingLink({ children, className, href, scroll = true }: Loadin
       event.altKey ||
       event.button !== 0
     ) {
+      return;
+    }
+
+    if (normalizeHref(href) === currentHref) {
       return;
     }
 

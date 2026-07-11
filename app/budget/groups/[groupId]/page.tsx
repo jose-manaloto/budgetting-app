@@ -10,6 +10,8 @@ import { DeleteTransactionForm } from "@/app/budget/DeleteTransactionForm";
 import { GroupMobileTabs } from "@/app/budget/GroupMobileTabs";
 import { SettlementList } from "@/app/budget/SettlementList";
 import { SummaryMetricCard } from "@/app/budget/SummaryMetricCard";
+import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
+import { ToggleGroupArchiveForm } from "@/app/budget/ToggleGroupArchiveForm";
 import { TogglePaidForm } from "@/app/budget/TogglePaidForm";
 import { ToggleTransactionPaidForm } from "@/app/budget/ToggleTransactionPaidForm";
 import { TransactionPagination } from "@/app/budget/TransactionPagination";
@@ -17,7 +19,7 @@ import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput, defaultSplitPercentage } from "@/lib/budget";
+import { formatAucklandDate, formatCurrency, getAucklandDateInputValue, getBudgetOverview, centsToAmountInput, defaultSplitPercentage, isBudgetGroupArchived } from "@/lib/budget";
 import { parseTransactionAmountSearch, parseTransactionDescriptionSearch, parseTransactionFilter, parseTransactionPage, parseTransactionPageLimit, parseUrlSearchParam } from "@/lib/transaction-pagination";
 import { buildUserToneMap, getUserPillTone } from "@/lib/user-colors";
 
@@ -31,6 +33,8 @@ type GroupBudgetPageProps = {
     created?: string | string[];
     createdGroup?: string | string[];
     deleted?: string | string[];
+    archived?: string | string[];
+    unarchived?: string | string[];
     error?: string | string[];
     updated?: string | string[];
     page?: string | string[];
@@ -56,6 +60,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
     amountSearch
   });
   const canManageGroup = currentUser.role === Role.SUPERUSER;
+  const isArchived = isBudgetGroupArchived(overview.group.archivedAt);
   const userToneById = buildUserToneMap(overview.users.map((user) => user.id));
 
   const transactionUsers = overview.users.map((user, index) => ({
@@ -66,7 +71,12 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
 
   const membersPanel = (
     <>
-      <SettlementList groupId={groupId} settlements={overview.settlements} userToneById={userToneById} />
+      <SettlementList
+        archivedAt={overview.group.archivedAt}
+        groupId={groupId}
+        settlements={overview.settlements}
+        userToneById={userToneById}
+      />
       <section className="stats-grid group-members-panel" aria-label="Current balances">
         {overview.balances.map(({ user, paidCents, owedCents, balanceCents }) => (
           <article className="stat" key={user.id}>
@@ -89,13 +99,15 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
       <article className="card">
         <div className="card-header">
           <h2>Transactions</h2>
-          <AddTransactionModal
-            currentUserId={currentUser.id}
-            defaultDate={getAucklandDateInputValue()}
-            groupId={groupId}
-            groupName={overview.group.name}
-            users={transactionUsers}
-          />
+          {!isArchived ? (
+            <AddTransactionModal
+              currentUserId={currentUser.id}
+              defaultDate={getAucklandDateInputValue()}
+              groupId={groupId}
+              groupName={overview.group.name}
+              users={transactionUsers}
+            />
+          ) : null}
         </div>
         <TransactionPagination
           amountSearch={overview.transactionPagination.amountSearch}
@@ -150,44 +162,50 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
                           <span className={`pill ${split.isPaid ? "" : "pill-muted"}`}>
                             {split.isPaid ? "Paid" : "Unpaid"}
                           </span>
-                          <TogglePaidForm groupId={groupId} splitId={split.id} isPaid={split.isPaid} />
+                          {!isArchived ? (
+                            <TogglePaidForm groupId={groupId} splitId={split.id} isPaid={split.isPaid} />
+                          ) : null}
                         </div>
                       ))}
                     </div>
                   </td>
                   <td data-label="Action">
-                    <div className="row-actions">
-                      <ToggleTransactionPaidForm
-                        groupId={groupId}
-                        transactionId={transaction.id}
-                        allPaid={transaction.splits.every((split) => split.isPaid)}
-                      />
-                      {isUnpaid ? (
-                        <>
-                          <EditTransactionModal
-                            currentUserId={currentUser.id}
-                            description={transaction.description}
-                            groupId={groupId}
-                            groupName={overview.group.name}
-                            transaction={{
-                              id: transaction.id,
-                              description: transaction.description,
-                              receiptItems: transaction.receiptItems,
-                              amount: centsToAmountInput(transaction.amountCents),
-                              transactionDate: getAucklandDateInputValue(transaction.transactionDate),
-                              paidByUserId: transaction.paidByUserId
-                            }}
-                            users={editUsers}
-                          />
-                          <span aria-hidden="true" className="row-actions-divider" />
-                        </>
-                      ) : null}
-                      <DeleteTransactionForm
-                        groupId={groupId}
-                        transactionId={transaction.id}
-                        description={transaction.description}
-                      />
-                    </div>
+                    {!isArchived ? (
+                      <div className="row-actions">
+                        <ToggleTransactionPaidForm
+                          groupId={groupId}
+                          transactionId={transaction.id}
+                          allPaid={transaction.splits.every((split) => split.isPaid)}
+                        />
+                        {isUnpaid ? (
+                          <>
+                            <EditTransactionModal
+                              currentUserId={currentUser.id}
+                              description={transaction.description}
+                              groupId={groupId}
+                              groupName={overview.group.name}
+                              transaction={{
+                                id: transaction.id,
+                                description: transaction.description,
+                                receiptItems: transaction.receiptItems,
+                                amount: centsToAmountInput(transaction.amountCents),
+                                transactionDate: getAucklandDateInputValue(transaction.transactionDate),
+                                paidByUserId: transaction.paidByUserId
+                              }}
+                              users={editUsers}
+                            />
+                            <span aria-hidden="true" className="row-actions-divider" />
+                          </>
+                        ) : null}
+                        <DeleteTransactionForm
+                          groupId={groupId}
+                          transactionId={transaction.id}
+                          description={transaction.description}
+                        />
+                      </div>
+                    ) : (
+                      <span className="muted">Archived</span>
+                    )}
                   </td>
                 </tr>
                 );
@@ -239,7 +257,20 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
           <p className="eyebrow">Shared budget</p>
           <h1>{overview.group.name}</h1>
           <p>Track paid and unpaid shared costs for this budget group.</p>
+          {isArchived && overview.group.archivedAt ? (
+            <p className="muted">Archived on {formatAucklandDate(overview.group.archivedAt)}.</p>
+          ) : null}
         </div>
+        {canManageGroup ? (
+          <div className="row-actions">
+            <ToggleGroupArchiveForm groupId={groupId} archivedAt={overview.group.archivedAt} />
+            <DeleteGroupForm
+              groupId={groupId}
+              name={overview.group.name}
+              transactionCount={overview.transactionPagination.total}
+            />
+          </div>
+        ) : null}
       </section>
 
       {parseUrlSearchParam(urlParams?.error) ? (
@@ -249,9 +280,15 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
       {parseUrlSearchParam(urlParams?.updated) ? <div className="message">Transaction updated.</div> : null}
       {parseUrlSearchParam(urlParams?.createdGroup) ? <div className="message">Budget group created.</div> : null}
       {parseUrlSearchParam(urlParams?.deleted) ? <div className="message">Transaction deleted.</div> : null}
+      {parseUrlSearchParam(urlParams?.archived) ? <div className="message">Group archived.</div> : null}
+      {parseUrlSearchParam(urlParams?.unarchived) ? <div className="message">Group unarchived.</div> : null}
+      {isArchived ? (
+        <div className="message">This group is archived. Transactions cannot be added or changed.</div>
+      ) : null}
 
       <section className="group-summary-widget">
         <SummaryMetricCard
+          archivedAt={overview.group.archivedAt}
           groupId={groupId}
           leftLabel="Total spend"
           leftValue={formatCurrency(overview.userSummary.totalSpendCents)}

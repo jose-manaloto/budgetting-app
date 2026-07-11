@@ -6,7 +6,7 @@ import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireSuperUser } from "@/lib/auth";
-import { getBudgetGroupMembers } from "@/lib/budget";
+import { formatAucklandDate, getBudgetGroupMembers, isBudgetGroupArchived } from "@/lib/budget";
 import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +25,7 @@ type GroupMembersPageProps = {
 export default async function GroupMembersPage({ params, searchParams }: GroupMembersPageProps) {
   const [{ groupId }, currentUser, urlParams] = await Promise.all([params, requireSuperUser(), searchParams]);
   const { group, members, availableUsers } = await getBudgetGroupMembers(groupId, currentUser);
+  const isArchived = isBudgetGroupArchived(group.archivedAt);
 
   return (
     <main className="app-shell">
@@ -53,8 +54,15 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
           <p className="eyebrow">Members</p>
           <h1>{group.name}</h1>
           <p>Choose which global users can participate in this budget group.</p>
+          {isArchived && group.archivedAt ? (
+            <p className="muted">Archived on {formatAucklandDate(group.archivedAt)}.</p>
+          ) : null}
         </div>
       </section>
+
+      {isArchived ? (
+        <div className="message">This group is archived. Members cannot be added or removed.</div>
+      ) : null}
 
       {parseUrlSearchParam(urlParams?.error) ? (
         <div className="message message-error">{parseUrlSearchParam(urlParams?.error)}</div>
@@ -67,6 +75,8 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
           <h2>Add member</h2>
           {availableUsers.length === 0 ? (
             <p className="muted">All global users are already members.</p>
+          ) : isArchived ? (
+            <p className="muted">Unarchive this group to add members.</p>
           ) : (
             <form action={addBudgetGroupMemberAction}>
               <input name="groupId" type="hidden" value={groupId} />
@@ -108,13 +118,17 @@ export default async function GroupMembersPage({ params, searchParams }: GroupMe
                     </span>
                   </td>
                   <td>
-                    <form action={removeBudgetGroupMemberAction}>
-                      <input name="groupId" type="hidden" value={groupId} />
-                      <input name="userId" type="hidden" value={member.userId} />
-                      <SubmitButton className="button button-secondary button-small" loadingText="Removing...">
-                        Remove
-                      </SubmitButton>
-                    </form>
+                    {isArchived ? (
+                      <span className="muted">Archived</span>
+                    ) : (
+                      <form action={removeBudgetGroupMemberAction}>
+                        <input name="groupId" type="hidden" value={groupId} />
+                        <input name="userId" type="hidden" value={member.userId} />
+                        <SubmitButton className="button button-secondary button-small" loadingText="Removing...">
+                          Remove
+                        </SubmitButton>
+                      </form>
+                    )}
                   </td>
                 </tr>
               ))}

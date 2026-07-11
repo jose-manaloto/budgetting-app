@@ -1,6 +1,7 @@
 type IconProps = {
   name:
     | "add"
+    | "archive"
     | "back"
     | "cancel"
     | "dashboard"
@@ -11,13 +12,16 @@ type IconProps = {
     | "save"
     | "scan"
     | "trash"
+    | "unarchive"
     | "unpaid"
-    | "users";
+    | "users"
+    | "view";
 };
 
 export function Icon({ name }: IconProps) {
   const paths = {
     add: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z",
+    archive: "M4 4h16v4H4V4Zm2 6h12v10H6V10Zm4 2v6h4v-6h-4Z",
     back: "M10.8 5.4 4.2 12l6.6 6.6 1.4-1.4L8 13h12v-2H8l4.2-4.2-1.4-1.4Z",
     cancel: "m6.4 5 12.6 12.6-1.4 1.4L5 6.4 6.4 5Zm12.6 1.4L6.4 19 5 17.6 17.6 5 19 6.4Z",
     dashboard: "M4 5h7v7H4V5Zm9 0h7v4h-7V5ZM4 14h7v5H4v-5Zm9-3h7v8h-7v-8Z",
@@ -29,7 +33,9 @@ export function Icon({ name }: IconProps) {
     scan: "M4 5h4V3H4a2 2 0 0 0-2 2v4h2V5Zm16 0V3h-4v2h4v4h2V5a2 2 0 0 0-2-2ZM4 19v-4H2v4a2 2 0 0 0 2 2h4v-2H4Zm16 4h-4v-2h4v-4h2v4a2 2 0 0 1-2 2ZM7 7h10v10H7V7Z",
     trash: "M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm3 2v8h2v-8H9Zm4 0v8h2v-8h-2Z",
     unpaid: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-1.4 5 8.4 8.4-1.4 1.4L9.2 8.4 10.6 7Zm-1.2 8.4 8.4-8.4 1.4 1.4-8.4 8.4-1.4-1.4Z",
-    users: "M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z"
+    unarchive: "M12 3 7 8h3v4h4V8h3l-5-5Zm-8 14h16v2H4v-2Z",
+    users: "M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z",
+    view: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.48 0-4.5-2.02-4.5-4.5S9.52 7.5 12 7.5s4.5 2.02 4.5 4.5-2.02 4.5-4.5 4.5zm0-7c-1.38 0-2.5 1.12-2.5 2.5s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5-1.12-2.5-2.5-2.5z"
   };
 
   return (

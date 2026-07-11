@@ -64,10 +64,13 @@ export function DeleteGroupForm({ groupId, name, transactionCount }: DeleteGroup
 
   return (
     <>
-      <button className="icon-button icon-button-danger" type="button" aria-label="Delete group" onClick={() => setIsOpen(true)}>
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm3 2v8h2v-8H9Zm4 0v8h2v-8h-2Z" />
-        </svg>
+      <button
+        className="button button-danger button-small"
+        type="button"
+        onClick={() => setIsOpen(true)}
+      >
+        <Icon name="trash" />
+        Delete group
       </button>
 
       {modal && typeof document !== "undefined" ? createPortal(modal, document.body) : null}

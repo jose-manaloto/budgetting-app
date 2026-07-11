@@ -14,6 +14,7 @@ import {
   dollarsToCents,
   parseAucklandDateInput,
   removeBudgetGroupMember,
+  setBudgetGroupArchivedState,
   setSplitPaid,
   settleAllSplits,
   setTransactionSplitsPaid,
@@ -203,6 +204,27 @@ export async function deleteBudgetGroupAction(formData: FormData) {
 
   revalidatePath("/budget");
   redirect("/budget?groupDeleted=1");
+}
+
+export async function toggleGroupArchiveAction(formData: FormData) {
+  const user = await requireSuperUser();
+  const groupId = getString(formData, "groupId");
+  const shouldArchive = getString(formData, "shouldArchive") === "true";
+
+  try {
+    if (!groupId) {
+      throw new Error("Choose a group to archive or unarchive.");
+    }
+
+    await setBudgetGroupArchivedState(groupId, shouldArchive, user);
+  } catch (error) {
+    redirectWithError(`/budget/groups/${groupId}`, error);
+  }
+
+  revalidatePath("/budget");
+  revalidatePath(`/budget/groups/${groupId}`);
+  revalidatePath(`/budget/groups/${groupId}/members`);
+  redirect(`/budget/groups/${groupId}?${shouldArchive ? "archived=1" : "unarchived=1"}`);
 }
 
 export async function addBudgetGroupMemberAction(formData: FormData) {

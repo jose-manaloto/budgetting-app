@@ -8,9 +8,11 @@ import { settleAllWithFeedbackAction, type TogglePaidState } from "@/app/actions
 import { Icon } from "@/app/icons";
 import { SubmitButton } from "@/app/SubmitButton";
 import { launchFireworks } from "@/lib/fireworks";
+import { isBudgetGroupArchived } from "@/lib/budget-group";
 import type { DebtSettlement } from "@/lib/settle-debts";
 
 type SettleUpContentProps = {
+  archivedAt?: Date | null;
   groupId: string;
   settlements: DebtSettlement[];
   userToneById: Map<string, number>;
@@ -23,6 +25,7 @@ const initialState: TogglePaidState = {
 };
 
 export function SettleUpContent({
+  archivedAt = null,
   groupId,
   settlements,
   userToneById,
@@ -32,6 +35,7 @@ export function SettleUpContent({
   const celebratedKeyRef = useRef(0);
   const [isOpen, setIsOpen] = useState(false);
   const [state, formAction] = useActionState(settleAllWithFeedbackAction, initialState);
+  const isArchived = isBudgetGroupArchived(archivedAt);
 
   useEffect(() => {
     if (!state.successKey || state.error || !state.isPaid || celebratedKeyRef.current === state.successKey) {
@@ -47,7 +51,7 @@ export function SettleUpContent({
   return (
     <div className="settle-up-content">
       <SettlementLines emptyMessage={emptyMessage} settlements={settlements} userToneById={userToneById} />
-      {settlements.length > 0 ? (
+      {settlements.length > 0 && !isArchived ? (
         <>
           <button
             className="button button-secondary button-small settle-all-button"

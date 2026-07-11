@@ -93,3 +93,32 @@ export function buildGroupBudgetHref(groupId: string, options: GroupBudgetHrefOp
   const query = params.toString();
   return query ? `/budget/groups/${groupId}?${query}` : `/budget/groups/${groupId}`;
 }
+
+export type PaginationPageItem = number | "ellipsis";
+
+export function getPaginationPages(currentPage: number, totalPages: number): PaginationPageItem[] {
+  if (totalPages <= 1) {
+    return [];
+  }
+
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const pages = new Set<number>([1, totalPages, currentPage, currentPage - 1, currentPage + 1]);
+  const sortedPages = [...pages].filter((page) => page >= 1 && page <= totalPages).sort((left, right) => left - right);
+  const items: PaginationPageItem[] = [];
+
+  for (let index = 0; index < sortedPages.length; index += 1) {
+    const page = sortedPages[index];
+    const previousPage = sortedPages[index - 1];
+
+    if (index > 0 && page - previousPage > 1) {
+      items.push("ellipsis");
+    }
+
+    items.push(page);
+  }
+
+  return items;
+}

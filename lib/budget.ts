@@ -10,6 +10,9 @@ import {
 } from "@/lib/transaction-pagination";
 import { formatReceiptItems } from "@/lib/receipt-ocr";
 import { simplifyDebts } from "@/lib/settle-debts";
+import { isBudgetGroupArchived } from "@/lib/budget-group";
+
+export { isBudgetGroupArchived };
 
 type BudgetActor = {
   id: string;
@@ -364,6 +367,7 @@ export async function requireBudgetGroupAccess(groupId: string, user: BudgetActo
     select: {
       id: true,
       name: true,
+      archivedAt: true,
       createdByUserId: true
     }
   });
@@ -373,6 +377,29 @@ export async function requireBudgetGroupAccess(groupId: string, user: BudgetActo
   }
 
   return group;
+}
+
+export async function requireBudgetGroupNotArchived(groupId: string, user: BudgetActor) {
+  const group = await requireBudgetGroupAccess(groupId, user);
+
+  if (isBudgetGroupArchived(group.archivedAt)) {
+    throw new Error("This budget group is archived.");
+  }
+
+  return group;
+}
+
+export async function setBudgetGroupArchivedState(groupId: string, shouldArchive: boolean, actor: BudgetActor) {
+  if (actor.role !== Role.SUPERUSER) {
+    throw new Error("Only admins can archive or unarchive budget groups.");
+  }
+
+  await requireBudgetGroupAccess(groupId, actor);
+
+  return prisma.budgetGroup.update({
+    where: { id: groupId },
+    data: { archivedAt: shouldArchive ? new Date() : null }
+  });
 }
 
 export async function getBudgetOverview(
@@ -653,7 +680,7 @@ export async function deleteBudgetGroup(groupId: string, actor: BudgetActor) {
 }
 
 export async function addBudgetGroupMember(groupId: string, userId: string, actor: BudgetActor) {
-  await requireBudgetGroupAccess(groupId, actor);
+  await requireBudgetGroupNotArchived(groupId, actor);
 
   return prisma.budgetGroupMember.create({
     data: {
@@ -664,7 +691,7 @@ export async function addBudgetGroupMember(groupId: string, userId: string, acto
 }
 
 export async function removeBudgetGroupMember(groupId: string, userId: string, actor: BudgetActor) {
-  await requireBudgetGroupAccess(groupId, actor);
+  await requireBudgetGroupNotArchived(groupId, actor);
 
   const [memberCount, hasTransactions] = await Promise.all([
     prisma.budgetGroupMember.count({ where: { groupId } }),
@@ -730,7 +757,7 @@ export async function createTransaction(input: {
   splits: SplitInput[];
 }) {
   validateSplits(input.splits);
-  await requireBudgetGroupAccess(input.groupId, input.actor);
+  await requireBudgetGroupNotArchived(input.groupId, input.actor);
 
   const members = await prisma.budgetGroupMember.findMany({
     where: { groupId: input.groupId },
@@ -783,7 +810,7 @@ export async function updateTransaction(input: {
   splits: SplitInput[];
 }) {
   validateSplits(input.splits);
-  await requireBudgetGroupAccess(input.groupId, input.actor);
+  await requireBudgetGroupNotArchived(input.groupId, input.actor);
 
   const existing = await prisma.transaction.findUnique({
     where: { id: input.transactionId },
@@ -869,7 +896,7 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
     throw new Error("Split not found.");
   }
 
-  await requireBudgetGroupAccess(split.transaction.groupId, user);
+  await requireBudgetGroupNotArchived(split.transaction.groupId, user);
 
   if (!isPaid && split.userId === split.transaction.paidByUserId) {
     throw new Error("The payer's share stays marked paid.");
@@ -882,7 +909,7 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
 }
 
 export async function settleAllSplits(groupId: string, user: BudgetActor) {
-  await requireBudgetGroupAccess(groupId, user);
+  await requireBudgetGroupNotArchived(groupId, user);
 
   const result = await prisma.transactionSplit.updateMany({
     where: {
@@ -909,7 +936,7 @@ export async function setTransactionSplitsPaid(transactionId: string, isPaid: bo
     throw new Error("Transaction not found.");
   }
 
-  await requireBudgetGroupAccess(transaction.groupId, user);
+  await requireBudgetGroupNotArchived(transaction.groupId, user);
 
   if (!isPaid) {
     return prisma.transactionSplit.updateMany({
@@ -939,7 +966,7 @@ export async function deleteTransaction(transactionId: string, user: BudgetActor
     throw new Error("Transaction not found.");
   }
 
-  await requireBudgetGroupAccess(transaction.groupId, user);
+  await requireBudgetGroupNotArchived(transaction.groupId, user);
 
   return prisma.transaction.delete({
     where: { id: transactionId }

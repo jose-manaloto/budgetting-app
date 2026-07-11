@@ -2,14 +2,14 @@ import { Role } from "@prisma/client";
 import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
-import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
+import { BudgetGroupsTable } from "@/app/budget/BudgetGroupsTable";
+import { BudgetGroupsTabs } from "@/app/budget/BudgetGroupsTabs";
 import { CreateGroupModal } from "@/app/budget/CreateGroupModal";
-import { DeleteGroupForm } from "@/app/budget/DeleteGroupForm";
 import { Icon } from "@/app/icons";
 import { LoadingLink } from "@/app/LoadingLink";
 import { SubmitButton } from "@/app/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { defaultSplitPercentage, formatCurrency, getAucklandDateInputValue, getBudgetGroupsForUser, getMonthlyOverviewForUser } from "@/lib/budget";
+import { formatCurrency, getBudgetGroupsForUser, getMonthlyOverviewForUser, isBudgetGroupArchived } from "@/lib/budget";
 import { prisma } from "@/lib/db";
 import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
@@ -40,7 +40,8 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
       : Promise.resolve([])
   ]);
   const showGroupNames = groups.length > 1;
-  const defaultDate = getAucklandDateInputValue();
+  const currentGroups = groups.filter((group) => !isBudgetGroupArchived(group.archivedAt));
+  const archivedGroups = groups.filter((group) => isBudgetGroupArchived(group.archivedAt));
 
   return (
     <main className="app-shell">
@@ -120,70 +121,22 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
           {groups.length === 0 ? (
             <p className="muted">No budget groups yet.</p>
           ) : (
-            <table className="table responsive-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Members</th>
-                  <th>Transactions</th>
-                  <th>Created by</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map((group) => {
-                  const transactionUsers = group.members.map((member, index) => ({
-                    id: member.user.id,
-                    username: member.user.username,
-                    defaultPercentage: defaultSplitPercentage(index, group.members.length)
-                  }));
-
-                  return (
-                  <tr key={group.id}>
-                    <td data-label="Name">
-                      <strong>{group.name}</strong>
-                    </td>
-                    <td data-label="Members">{group._count.members}</td>
-                    <td data-label="Transactions">{group._count.transactions}</td>
-                    <td data-label="Created by">{group.createdBy.username}</td>
-                    <td data-label="Action">
-                      <div className="row-actions">
-                        <AddTransactionModal
-                          currentUserId={currentUser.id}
-                          defaultDate={defaultDate}
-                          groupId={group.id}
-                          groupName={group.name}
-                          triggerClassName="button button-secondary button-small"
-                          triggerLabel="Add"
-                          users={transactionUsers}
-                        />
-                        <LoadingLink className="button button-secondary button-small" href={`/budget/groups/${group.id}`}>
-                          <Icon name="dashboard" />
-                          Open
-                        </LoadingLink>
-                        {canManageUsers ? (
-                          <>
-                            <LoadingLink
-                              className="button button-secondary button-small"
-                              href={`/budget/groups/${group.id}/members`}
-                            >
-                              <Icon name="users" />
-                              Members
-                            </LoadingLink>
-                            <DeleteGroupForm
-                              groupId={group.id}
-                              name={group.name}
-                              transactionCount={group._count.transactions}
-                            />
-                          </>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <BudgetGroupsTabs
+              current={
+                <BudgetGroupsTable
+                  emptyMessage="No active budget groups."
+                  groups={currentGroups}
+                  variant="current"
+                />
+              }
+              archived={
+                <BudgetGroupsTable
+                  emptyMessage="No archived budget groups."
+                  groups={archivedGroups}
+                  variant="archived"
+                />
+              }
+            />
           )}
         </article>
       </section>

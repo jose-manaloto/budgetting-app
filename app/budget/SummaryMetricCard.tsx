@@ -2,6 +2,7 @@ import { SettleUpContent } from "@/app/budget/SettleUpContent";
 import type { DebtSettlement } from "@/lib/settle-debts";
 
 type SummaryMetricCardProps = {
+  archivedAt?: Date | null;
   leftLabel: string;
   leftValue: string;
   rightLabel: string;
@@ -13,6 +14,7 @@ type SummaryMetricCardProps = {
 };
 
 export function SummaryMetricCard({
+  archivedAt = null,
   leftLabel,
   leftValue,
   rightLabel,
@@ -41,6 +43,7 @@ export function SummaryMetricCard({
         <div className="summary-metric-card__settlements">
           <p className="summary-metric-card__settlements-label">Settle up</p>
           <SettleUpContent
+            archivedAt={archivedAt}
             emptyMessage="Everyone is settled."
             groupId={groupId}
             settlements={settlements}
