@@ -6,6 +6,7 @@ type IconProps = {
     | "cancel"
     | "dashboard"
     | "edit"
+    | "forward"
     | "login"
     | "logout"
     | "paid"
@@ -26,6 +27,7 @@ export function Icon({ name }: IconProps) {
     cancel: "m6.4 5 12.6 12.6-1.4 1.4L5 6.4 6.4 5Zm12.6 1.4L6.4 19 5 17.6 17.6 5 19 6.4Z",
     dashboard: "M4 5h7v7H4V5Zm9 0h7v4h-7V5ZM4 14h7v5H4v-5Zm9-3h7v8h-7v-8Z",
     edit: "M5 17.2V20h2.8L18.4 9.4l-2.8-2.8L5 17.2ZM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.5 1.5 3.8 3.8 1.5-1.5Z",
+    forward: "M13.2 5.4 19.8 12l-6.6 6.6-1.4-1.4L16 13H4v-2h12l-4.2-4.2 1.4-1.4Z",
     login: "M10 17v-3H3v-4h7V7l5 5-5 5Zm8-12h-6V3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6v-2h6V5Z",
     logout: "M14 17v-3H7v-4h7V7l5 5-5 5ZM4 3h7v2H4v14h7v2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
     paid: "m9.2 16.6-4.3-4.3 1.4-1.4 2.9 2.9 8.5-8.5 1.4 1.4-9.9 9.9Z",

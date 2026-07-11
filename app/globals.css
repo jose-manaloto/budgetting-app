@@ -1520,8 +1520,7 @@ input[type="checkbox"] {
   gap: 0.35rem;
 }
 
-.transaction-page-number,
-.transaction-page-ellipsis {
+.transaction-page-number {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1531,9 +1530,6 @@ input[type="checkbox"] {
   border-radius: 999px;
   font-weight: 800;
   text-decoration: none;
-}
-
-.transaction-page-number {
   border: 1px solid var(--border);
   background: var(--surface-strong);
   color: var(--ink);
@@ -1554,9 +1550,9 @@ input[type="checkbox"] {
   color: #fff;
 }
 
-.transaction-page-ellipsis {
-  color: var(--muted);
-  padding-inline: 0.15rem;
+.transaction-page-arrow.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .user-pill[data-tone="0"] {

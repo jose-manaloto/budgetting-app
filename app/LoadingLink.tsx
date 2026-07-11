@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
 type LoadingLinkProps = {
+  "aria-label"?: string;
   children: ReactNode;
   className?: string;
   href: string;
@@ -30,7 +31,7 @@ function getCurrentHref(pathname: string, searchParams: { toString(): string }) 
   return canonicalHref(pathname, searchParams.toString());
 }
 
-export function LoadingLink({ children, className, href, scroll = true }: LoadingLinkProps) {
+export function LoadingLink({ children, className, href, scroll = true, "aria-label": ariaLabel }: LoadingLinkProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -68,12 +69,13 @@ export function LoadingLink({ children, className, href, scroll = true }: Loadin
 
   return (
     <Link
+      aria-busy={isLoading}
+      aria-disabled={isLoading}
+      aria-label={ariaLabel}
       className={className}
       href={href}
       onClick={onClick}
       scroll={scroll}
-      aria-disabled={isLoading}
-      aria-busy={isLoading}
     >
       {isLoading ? <span className="button-spinner" aria-hidden="true" /> : children}
     </Link>

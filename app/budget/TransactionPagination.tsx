@@ -173,27 +173,26 @@ export function TransactionPagination({
         {totalPages > 1 ? (
           <div className="transaction-page-nav">
             {page <= 1 ? (
-              <span className="button button-secondary button-small" aria-disabled="true">
+              <span
+                className="transaction-page-number transaction-page-arrow is-disabled"
+                aria-disabled="true"
+                aria-label="Previous page"
+              >
                 <Icon name="back" />
-                Previous
               </span>
             ) : (
               <LoadingLink
-                className="button button-secondary button-small"
+                aria-label="Previous page"
+                className="transaction-page-number transaction-page-arrow"
                 href={buildGroupBudgetHref(groupId, { ...listOptions, page: page - 1 })}
                 scroll={false}
               >
                 <Icon name="back" />
-                Previous
               </LoadingLink>
             )}
             <div className="transaction-page-numbers" aria-label="Transaction pages">
-              {paginationPages.map((item, index) =>
-                item === "ellipsis" ? (
-                  <span className="transaction-page-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">
-                    …
-                  </span>
-                ) : item === page ? (
+              {paginationPages.map((item) =>
+                item === page ? (
                   <span
                     className="transaction-page-number is-active"
                     key={item}
@@ -214,16 +213,21 @@ export function TransactionPagination({
               )}
             </div>
             {page >= totalPages ? (
-              <span className="button button-secondary button-small" aria-disabled="true">
-                Next
+              <span
+                className="transaction-page-number transaction-page-arrow is-disabled"
+                aria-disabled="true"
+                aria-label="Next page"
+              >
+                <Icon name="forward" />
               </span>
             ) : (
               <LoadingLink
-                className="button button-secondary button-small"
+                aria-label="Next page"
+                className="transaction-page-number transaction-page-arrow"
                 href={buildGroupBudgetHref(groupId, { ...listOptions, page: page + 1 })}
                 scroll={false}
               >
-                Next
+                <Icon name="forward" />
               </LoadingLink>
             )}
           </div>
