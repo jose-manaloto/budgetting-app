@@ -77,7 +77,7 @@ export function AsbStatementImporter({ currentUserId, groupId, groupName, users 
         Import CSV
       </button>
       <FormModal
-        description="Choose an ASB transaction CSV. Only DEBIT rows will be imported; credits and card payments are skipped."
+        description="Choose an ASB transaction or debit card CSV. Debit and purchase rows are imported; credits, refunds, and payments are skipped."
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         size="wide"
