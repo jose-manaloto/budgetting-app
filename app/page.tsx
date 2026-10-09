@@ -8,68 +8,68 @@ export default function HomePage() {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <p className="eyebrow">Shared budget tracking</p>
-            <h1>Split household costs without the spreadsheet drama.</h1>
+            <p className="eyebrow">A clearer household ledger</p>
+            <h1>Shared spending, in good order.</h1>
             <p>
-              Track shared transactions, assign custom percentages, and see who is ahead or behind at a glance.
+              Log a bill, agree on the split, and see who’s square. No spreadsheet archaeology required.
             </p>
             <div className="hero-actions">
               <a className="button" href="/login">
                 <Icon name="login" />
-                Open budget
+                Open your budget
               </a>
               <a className="button button-secondary" href="#features">
-                See features
+                How it works
               </a>
             </div>
           </div>
-          <div className="hero-card" aria-label="Budget preview">
+          <div className="hero-card hero-ledger" aria-label="Budget preview">
             <div>
-              <span>This month</span>
+              <span>Household ledger · April</span>
               <strong>$1,284.50</strong>
             </div>
             <ul>
               <li>
-                <span>Rent</span>
+                <span>Rent <small>01 Apr</small></span>
                 <strong>Paid</strong>
               </li>
               <li>
-                <span>Power bill</span>
+                <span>Power <small>08 Apr</small></span>
                 <strong>60 / 40</strong>
               </li>
               <li>
-                <span>Groceries</span>
+                <span>Groceries <small>12 Apr</small></span>
                 <strong>Unpaid</strong>
               </li>
             </ul>
+            <p className="hero-ledger-note">3 entries · all accounted for</p>
           </div>
         </section>
 
         <section id="features" className="section">
-          <p className="eyebrow">MVP scope</p>
-          <h2>Everything a small shared budget needs.</h2>
+          <p className="eyebrow">The short version</p>
+          <h2>Every bill has a place. Every person has a number.</h2>
           <div className="feature-grid">
             <article>
-              <h3>Custom splits</h3>
-              <p>Assign each person a whole-number percentage and validate every transaction totals 100%.</p>
+              <h3>Split it your way</h3>
+              <p>Divide rent evenly, or set a different share for the power bill. Each transaction can have its own split.</p>
             </article>
             <article>
-              <h3>Owed balances</h3>
-              <p>Amounts are stored in cents and balances are computed from what each person paid and owes.</p>
+              <h3>Know where you stand</h3>
+              <p>See who paid, what each person owes, and the simplest way to settle up.</p>
             </article>
             <article>
-              <h3>Admin users</h3>
-              <p>A seeded super user can add people and set their initial passwords inside the app.</p>
+              <h3>Keep it among your group</h3>
+              <p>Private groups keep household costs in one shared place, with access managed by your group admin.</p>
             </article>
           </div>
         </section>
 
         <section id="security" className="section panel">
-          <p className="eyebrow">Private by default</p>
-          <h2>No public sign-up page.</h2>
+          <p className="eyebrow">A private place for shared costs</p>
+          <h2>Just your people, and the bills between you.</h2>
           <p>
-            Access is managed by the super user. Sessions use HttpOnly cookies, and only hashed session tokens are
-            stored in Postgres.
+            An admin invites the people in your household and manages access. Your budget stays with the group.
           </p>
         </section>
       </main>
