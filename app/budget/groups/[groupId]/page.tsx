@@ -3,6 +3,7 @@ import { logoutAction } from "@/app/actions";
 import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
 import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
+import { AsbStatementImporter } from "@/app/budget/AsbStatementImporter";
 import { EditTransactionModal } from "@/app/budget/EditTransactionModal";
 import { TransactionDescriptionCell } from "@/app/budget/TransactionDescriptionCell";
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
@@ -36,6 +37,8 @@ type GroupBudgetPageProps = {
     archived?: string | string[];
     unarchived?: string | string[];
     error?: string | string[];
+    imported?: string | string[];
+    skipped?: string | string[];
     updated?: string | string[];
     page?: string | string[];
     limit?: string | string[];
@@ -100,13 +103,21 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
         <div className="card-header">
           <h2>Transactions</h2>
           {!isArchived ? (
-            <AddTransactionModal
-              currentUserId={currentUser.id}
-              defaultDate={getAucklandDateInputValue()}
-              groupId={groupId}
-              groupName={overview.group.name}
-              users={transactionUsers}
-            />
+            <div className="row-actions">
+              <AsbStatementImporter
+                currentUserId={currentUser.id}
+                groupId={groupId}
+                groupName={overview.group.name}
+                users={overview.users}
+              />
+              <AddTransactionModal
+                currentUserId={currentUser.id}
+                defaultDate={getAucklandDateInputValue()}
+                groupId={groupId}
+                groupName={overview.group.name}
+                users={transactionUsers}
+              />
+            </div>
           ) : null}
         </div>
         <TransactionPagination
@@ -277,6 +288,12 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
         <div className="message message-error">{parseUrlSearchParam(urlParams?.error)}</div>
       ) : null}
       {parseUrlSearchParam(urlParams?.created) ? <div className="message">Transaction added.</div> : null}
+      {parseUrlSearchParam(urlParams?.imported) ? (
+        <div className="message">
+          Imported {parseUrlSearchParam(urlParams?.imported)} statement charges.
+          {parseUrlSearchParam(urlParams?.skipped) ? ` Skipped ${parseUrlSearchParam(urlParams?.skipped)} existing matches.` : ""}
+        </div>
+      ) : null}
       {parseUrlSearchParam(urlParams?.updated) ? <div className="message">Transaction updated.</div> : null}
       {parseUrlSearchParam(urlParams?.createdGroup) ? <div className="message">Budget group created.</div> : null}
       {parseUrlSearchParam(urlParams?.deleted) ? <div className="message">Transaction deleted.</div> : null}

@@ -10,6 +10,7 @@ import {
   createBudgetGroup,
   deleteBudgetGroup,
   createTransaction,
+  importAsbCharges,
   deleteTransaction,
   dollarsToCents,
   parseAucklandDateInput,
@@ -309,6 +310,56 @@ export async function createTransactionAction(formData: FormData) {
 
   revalidatePath(`/budget/groups/${groupId}`);
   redirect(`/budget/groups/${groupId}?created=1`);
+}
+
+export async function importAsbStatementAction(formData: FormData) {
+  const user = await requireUser();
+  const groupId = getString(formData, "groupId");
+  const redirectTo = `/budget/groups/${groupId}`;
+  let result: { created: number; skipped: number };
+
+  try {
+    const rawCharges = getString(formData, "charges");
+    if (!rawCharges || rawCharges.length > 800_000) {
+      throw new Error("The statement import is empty or too large. Try a shorter date range.");
+    }
+    const parsedCharges: unknown = JSON.parse(rawCharges);
+    if (!Array.isArray(parsedCharges)) {
+      throw new Error("The statement data is invalid. Please upload it again.");
+    }
+    const charges = parsedCharges.map((value) => {
+      if (!value || typeof value !== "object") {
+        throw new Error("The statement data is invalid. Please upload it again.");
+      }
+      const charge = value as { date?: unknown; description?: unknown; amountCents?: unknown };
+      if (
+        typeof charge.date !== "string" ||
+        typeof charge.description !== "string" ||
+        typeof charge.amountCents !== "number"
+      ) {
+        throw new Error("The statement data is invalid. Please upload it again.");
+      }
+      return { date: charge.date, description: charge.description, amountCents: charge.amountCents };
+    });
+    const userIds = formData.getAll("splitUserId").filter((value): value is string => typeof value === "string");
+    const splits = userIds.map((userId) => ({
+      userId,
+      percentage: Number(getString(formData, `split-${userId}`))
+    }));
+    result = await importAsbCharges({
+      actor: user,
+      groupId,
+      paidByUserId: getString(formData, "paidByUserId"),
+      createdByUserId: user.id,
+      splits,
+      charges
+    });
+  } catch (error) {
+    redirectWithError(redirectTo, error);
+  }
+
+  revalidatePath(redirectTo);
+  redirect(`${redirectTo}?imported=${result.created}&skipped=${result.skipped}`);
 }
 
 export async function updateTransactionAction(formData: FormData) {

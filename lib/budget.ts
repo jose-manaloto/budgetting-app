@@ -1,4 +1,5 @@
 import { Role } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import {
@@ -795,6 +796,112 @@ export async function createTransaction(input: {
         }))
       }
     }
+  });
+}
+
+export async function importAsbCharges(input: {
+  actor: BudgetActor;
+  groupId: string;
+  paidByUserId: string;
+  createdByUserId: string;
+  splits: SplitInput[];
+  charges: Array<{ date: string; description: string; amountCents: number }>;
+}) {
+  if (input.charges.length === 0 || input.charges.length > 2000) {
+    throw new Error("Import between 1 and 2,000 statement charges at a time.");
+  }
+  validateSplits(input.splits);
+  await requireBudgetGroupNotArchived(input.groupId, input.actor);
+
+  const members = await prisma.budgetGroupMember.findMany({
+    where: { groupId: input.groupId },
+    select: { userId: true }
+  });
+  const memberIds = new Set(members.map((member) => member.userId));
+  if (!memberIds.has(input.paidByUserId)) {
+    throw new Error("Choose a valid payer.");
+  }
+  if (input.splits.some((split) => !memberIds.has(split.userId))) {
+    throw new Error("Splits can only include members of this budget group.");
+  }
+
+  const charges = input.charges.map((charge) => {
+    if (charge.description.trim().length < 2 || charge.description.length > 180) {
+      throw new Error("Each statement charge needs a description of 2 to 180 characters.");
+    }
+    if (!Number.isInteger(charge.amountCents) || charge.amountCents <= 0 || charge.amountCents > 100_000_000) {
+      throw new Error("Each statement charge must have a valid positive amount.");
+    }
+    return {
+      date: charge.date,
+      description: charge.description.trim(),
+      amountCents: charge.amountCents,
+      transactionDate: parseAucklandDateInput(charge.date)
+    };
+  });
+  const sortedDates = charges.map((charge) => charge.transactionDate.getTime()).sort((left, right) => left - right);
+  const minDate = new Date(sortedDates[0] - 24 * 60 * 60 * 1000);
+  const maxDate = new Date(sortedDates[sortedDates.length - 1] + 2 * 24 * 60 * 60 * 1000);
+  const dateKey = (date: Date) => getAucklandDateInputValue(date);
+
+  return prisma.$transaction(async (transaction) => {
+    const existing = await transaction.transaction.findMany({
+      where: {
+        groupId: input.groupId,
+        transactionDate: { gte: minDate, lt: maxDate },
+        amountCents: { in: [...new Set(charges.map((charge) => charge.amountCents))] },
+        description: { in: [...new Set(charges.map((charge) => charge.description))] }
+      },
+      select: { transactionDate: true, description: true, amountCents: true }
+    });
+    const existingCounts = new Map<string, number>();
+    const signature = (date: string, description: string, amountCents: number) =>
+      `${date}\u0000${description}\u0000${amountCents}`;
+    for (const item of existing) {
+      const key = signature(dateKey(item.transactionDate), item.description, item.amountCents);
+      existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
+    }
+    const newCharges = charges.filter((charge) => {
+      const key = signature(charge.date, charge.description, charge.amountCents);
+      const count = existingCounts.get(key) ?? 0;
+      if (count > 0) {
+        existingCounts.set(key, count - 1);
+        return false;
+      }
+      return true;
+    });
+
+    if (newCharges.length === 0) return { created: 0, skipped: charges.length };
+
+    const transactionIds = newCharges.map(() => randomUUID());
+    const now = new Date();
+    const transactionRows = newCharges.map((charge, index) => ({
+      id: transactionIds[index],
+      groupId: input.groupId,
+      description: charge.description,
+      amountCents: charge.amountCents,
+      transactionDate: charge.transactionDate,
+      paidByUserId: input.paidByUserId,
+      createdByUserId: input.createdByUserId,
+      createdAt: now,
+      updatedAt: now
+    }));
+    const splitRows = transactionIds.flatMap((transactionId) =>
+      input.splits.map((split) => ({
+        id: randomUUID(),
+        transactionId,
+        userId: split.userId,
+        percentage: split.percentage,
+        isPaid: split.userId === input.paidByUserId
+      }))
+    );
+    for (let index = 0; index < transactionRows.length; index += 500) {
+      await transaction.transaction.createMany({ data: transactionRows.slice(index, index + 500) });
+    }
+    for (let index = 0; index < splitRows.length; index += 500) {
+      await transaction.transactionSplit.createMany({ data: splitRows.slice(index, index + 500) });
+    }
+    return { created: newCharges.length, skipped: charges.length - newCharges.length };
   });
 }
 
