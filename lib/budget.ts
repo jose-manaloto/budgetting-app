@@ -672,6 +672,18 @@ export async function createBudgetGroup(input: {
   });
 }
 
+export async function updateBudgetGroupName(groupId: string, name: string, actor: BudgetActor) {
+  if (actor.role !== Role.SUPERUSER) {
+    throw new Error("Only admins can rename budget groups.");
+  }
+  await requireBudgetGroupAccess(groupId, actor);
+
+  return prisma.budgetGroup.update({
+    where: { id: groupId },
+    data: { name: name.trim() }
+  });
+}
+
 export async function deleteBudgetGroup(groupId: string, actor: BudgetActor) {
   await requireBudgetGroupAccess(groupId, actor);
 

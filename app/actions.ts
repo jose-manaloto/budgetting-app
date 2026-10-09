@@ -19,7 +19,8 @@ import {
   setSplitPaid,
   settleAllSplits,
   setTransactionSplitsPaid,
-  updateTransaction
+  updateTransaction,
+  updateBudgetGroupName
 } from "@/lib/budget";
 import { prisma } from "@/lib/db";
 
@@ -205,6 +206,29 @@ export async function deleteBudgetGroupAction(formData: FormData) {
 
   revalidatePath("/budget");
   redirect("/budget?groupDeleted=1");
+}
+
+export async function updateBudgetGroupNameAction(formData: FormData) {
+  const user = await requireSuperUser();
+  const groupId = getString(formData, "groupId");
+  const name = getString(formData, "name");
+
+  try {
+    if (!groupId) {
+      throw new Error("Choose a budget group.");
+    }
+    if (name.length < 2) {
+      throw new Error("Group name must be at least 2 characters.");
+    }
+
+    await updateBudgetGroupName(groupId, name, user);
+  } catch (error) {
+    redirectWithError(`/budget/groups/${groupId}`, error);
+  }
+
+  revalidatePath("/budget");
+  revalidatePath(`/budget/groups/${groupId}`);
+  redirect(`/budget/groups/${groupId}?renamed=1`);
 }
 
 export async function toggleGroupArchiveAction(formData: FormData) {

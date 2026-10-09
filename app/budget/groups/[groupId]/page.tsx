@@ -4,6 +4,7 @@ import { AppHeaderActions } from "@/app/AppHeaderActions";
 import { Brand } from "@/app/Brand";
 import { AddTransactionModal } from "@/app/budget/AddTransactionModal";
 import { AsbStatementImporter } from "@/app/budget/AsbStatementImporter";
+import { EditGroupNameModal } from "@/app/budget/EditGroupNameModal";
 import { EditTransactionModal } from "@/app/budget/EditTransactionModal";
 import { TransactionDescriptionCell } from "@/app/budget/TransactionDescriptionCell";
 import { UserSplitPill } from "@/app/budget/UserSplitPill";
@@ -39,6 +40,7 @@ type GroupBudgetPageProps = {
     error?: string | string[];
     imported?: string | string[];
     skipped?: string | string[];
+    renamed?: string | string[];
     updated?: string | string[];
     page?: string | string[];
     limit?: string | string[];
@@ -274,6 +276,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
         </div>
         {canManageGroup ? (
           <div className="row-actions page-heading-actions">
+            <EditGroupNameModal groupId={groupId} groupName={overview.group.name} />
             <ToggleGroupArchiveForm groupId={groupId} archivedAt={overview.group.archivedAt} />
             <DeleteGroupForm
               groupId={groupId}
@@ -295,6 +298,7 @@ export default async function GroupBudgetPage({ params, searchParams }: GroupBud
         </div>
       ) : null}
       {parseUrlSearchParam(urlParams?.updated) ? <div className="message">Transaction updated.</div> : null}
+      {parseUrlSearchParam(urlParams?.renamed) ? <div className="message">Group name updated.</div> : null}
       {parseUrlSearchParam(urlParams?.createdGroup) ? <div className="message">Budget group created.</div> : null}
       {parseUrlSearchParam(urlParams?.deleted) ? <div className="message">Transaction deleted.</div> : null}
       {parseUrlSearchParam(urlParams?.archived) ? <div className="message">Group archived.</div> : null}
