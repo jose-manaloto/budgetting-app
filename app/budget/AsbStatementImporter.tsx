@@ -84,10 +84,18 @@ export function AsbStatementImporter({ currentUserId, groupId, groupName, users 
         title={`Import ASB charges to ${groupName}`}
       >
         <div className="asb-import-content">
-          <label>
-            ASB transaction CSV
-            <input accept=".csv,text/csv" type="file" onChange={onFileChange} />
+          <label className="asb-file-picker">
+            <input accept=".csv,text/csv" className="asb-file-picker__input" type="file" onChange={onFileChange} />
+            <span aria-hidden="true" className="asb-file-picker__icon">
+              <Icon name="upload" />
+            </span>
+            <span className="asb-file-picker__copy">
+              <strong>Choose an ASB CSV</strong>
+              <span>CSV exports up to 25 MB</span>
+            </span>
+            <span aria-hidden="true" className="asb-file-picker__cta">Browse files</span>
           </label>
+          {fileName ? <p className="asb-file-selected"><span>Selected:</span><strong>{fileName}</strong></p> : null}
           <p className="muted asb-import-privacy">The CSV is read in your browser. Only the listed charge details are sent to this budget.</p>
           {isReading ? <p className="muted">Reading CSV…</p> : null}
           {error ? <div className="message message-error">{error}</div> : null}

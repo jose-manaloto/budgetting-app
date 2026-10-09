@@ -14,6 +14,7 @@ type IconProps = {
     | "scan"
     | "trash"
     | "unarchive"
+    | "upload"
     | "unpaid"
     | "users"
     | "view";
@@ -32,8 +33,9 @@ export function Icon({ name }: IconProps) {
     logout: "M14 17v-3H7v-4h7V7l5 5-5 5ZM4 3h7v2H4v14h7v2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
     paid: "m9.2 16.6-4.3-4.3 1.4-1.4 2.9 2.9 8.5-8.5 1.4 1.4-9.9 9.9Z",
     save: "M5 3h12l2 2v16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 2v6h9V5H7Zm0 10v4h10v-4H7Z",
-    scan: "M4 5h4V3H4a2 2 0 0 0-2 2v4h2V5Zm16 0V3h-4v2h4v4h2V5a2 2 0 0 0-2-2ZM4 19v-4H2v4a2 2 0 0 0 2 2h4v-2H4Zm16 4h-4v-2h4v-4h2v4a2 2 0 0 1-2 2ZM7 7h10v10H7V7Z",
+    scan: "M3 7V4a1 1 0 0 1 1-1h3v2H5v2H3Zm14-4h3a1 1 0 0 1 1 1v3h-2V5h-2V3ZM3 17h2v2h2v2H4a1 1 0 0 1-1-1v-3Zm16 2v-2h2v3a1 1 0 0 1-1 1h-3v-2h2ZM7 7h10v10H7V7Zm2 2v6h6V9H9Z",
     trash: "M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm3 2v8h2v-8H9Zm4 0v8h2v-8h-2Z",
+    upload: "M11 16V6.8L7.4 10.4 6 9l6-6 6 6-1.4 1.4L13 6.8V16h-2ZM5 19h14v2H5v-2Z",
     unpaid: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-1.4 5 8.4 8.4-1.4 1.4L9.2 8.4 10.6 7Zm-1.2 8.4 8.4-8.4 1.4 1.4-8.4 8.4-1.4-1.4Z",
     unarchive: "M12 3 7 8h3v4h4V8h3l-5-5Zm-8 14h16v2H4v-2Z",
     users: "M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm8.5-1a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7ZM2 20a6 6 0 0 1 12 0H2Zm11.5 0a7.5 7.5 0 0 0-2-5.1A5 5 0 0 1 21 17v3h-7.5Z",
