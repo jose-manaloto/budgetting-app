@@ -259,11 +259,11 @@ test("OAuth authorization and refresh against isolated PostgreSQL tables", { ski
       await transport.finishAuth(callback.searchParams.get("code")!);
       await transport.close();
       await client.connect(new StreamableHTTPClientTransport(new URL(config.resource), transportOptions));
-      assert.equal((await client.listTools()).tools.length, 3);
+      assert.equal((await client.listTools()).tools.length, 8);
       assert.ok(tokens);
       const previous = tokens.access_token;
       await database.mcpGrant.update({ where: { accessTokenHash: oauth.hashOAuthToken(previous) }, data: { accessExpiresAt: new Date(0) } });
-      assert.equal((await client.listTools()).tools.length, 3);
+      assert.equal((await client.listTools()).tools.length, 8);
       assert.notEqual(tokens.access_token, previous);
     } finally {
       await client.close();
