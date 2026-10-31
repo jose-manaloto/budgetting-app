@@ -129,6 +129,32 @@ test("cross-origin and null-origin requests are rejected", async () => {
   }
 });
 
+test("OAuth challenges request write permission when writes are enabled", async () => {
+  for (const [value, scope] of [["0", "budget:read"], ["1", "budget:read budget:write"]]) {
+    process.env.MCP_ALLOW_WRITES = value;
+    const response = await POST(request({}, { authorization: "" }));
+    assert.equal(response.status, 401);
+    assert.ok(response.headers.get("www-authenticate")?.includes(`scope="${scope}"`));
+  }
+});
+
+test("tokens with write scope expose write tools only while writes are enabled", async () => {
+  let scope = "budget:read budget:write";
+  mock.method(prisma.mcpGrant, "findUnique", async () => ({ ...validGrant(), scope }));
+  process.env.MCP_ALLOW_WRITES = "1";
+  const listTools = () => POST(request({ jsonrpc: "2.0", id: 1, method: "tools/list" }));
+  const writeResponse = await listTools();
+  assert.equal(writeResponse.status, 200);
+  const writeTools = (await writeResponse.json()).result.tools as { name: string }[];
+  assert.ok(writeTools.some(({ name }) => name === "create_transaction"));
+  assert.equal(writeTools.length, 8);
+  scope = "budget:read";
+  assert.equal((await (await listTools()).json()).result.tools.length, 3);
+  scope = "budget:read budget:write";
+  process.env.MCP_ALLOW_WRITES = "0";
+  assert.equal((await (await listTools()).json()).result.tools.length, 3);
+});
+
 test("GET and DELETE report unsupported session features", async () => {
   mock.method(prisma.mcpGrant, "findUnique", async () => validGrant());
   for (const [method, handler] of [["GET", GET], ["DELETE", DELETE]] as const) {

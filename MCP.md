@@ -62,6 +62,8 @@ The implementation follows the [MCP authorization discovery flow](https://modelc
 
 Supported scopes are `budget:read` and, when `MCP_ALLOW_WRITES="1"` (or `"true"`), `budget:write`. Write scope must be explicitly requested and approved with read scope. HTTPS is required for remote endpoints and callbacks; HTTP callbacks are permitted for loopback hosts only.
 
+When writes are enabled, the initial OAuth challenge includes both scopes so clients request read and write access on connection. If an existing connection is read-only, revoke it under **AI connections**, remove its saved authorization in your MCP client, and connect again. Approve the consent screen that mentions adding, editing, and deleting transactions and changing payment status. Refreshing an existing read-only token cannot add write access.
+
 ## Tools
 
 
