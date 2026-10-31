@@ -4,6 +4,7 @@ import { Icon } from "@/app/icons";
 import { SubmitButton } from "@/app/SubmitButton";
 import { ThemeToggle } from "@/app/ThemeToggle";
 import { getCurrentUser } from "@/lib/auth";
+import { loginReturnTo } from "@/lib/login-return-to";
 import { parseUrlSearchParam } from "@/lib/transaction-pagination";
 
 export const dynamic = "force-dynamic";
@@ -11,14 +12,16 @@ export const dynamic = "force-dynamic";
 type LoginPageProps = {
   searchParams?: Promise<{
     error?: string;
+    returnTo?: string;
   }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const [params, currentUser] = await Promise.all([searchParams, getCurrentUser()]);
+  const returnTo = loginReturnTo(parseUrlSearchParam(params?.returnTo));
 
   if (currentUser) {
-    redirect("/budget");
+    redirect(returnTo);
   }
 
   return (
@@ -36,6 +39,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         ) : null}
 
         <form action={loginAction}>
+          <input type="hidden" name="returnTo" value={returnTo} />
           <label>
             Username
             <input name="username" autoComplete="username" required />

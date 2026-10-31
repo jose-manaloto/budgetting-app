@@ -8,15 +8,19 @@
   "scripts": {
     "dev": "prisma generate && next dev",
     "build": "prisma generate && next build",
+    "vercel-build": "npm run build && node scripts/migrate-deploy.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:integration": "node --import tsx --test tests/mcp-oauth.integration.test.ts",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
     "db:migrate:local": "dotenv -e .env.local -- prisma migrate dev",
     "db:seed:local": "dotenv -e .env.local -- prisma db seed",
     "db:migrate:prod": "dotenv -e .env.production.local -- prisma migrate deploy",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:seed:prod": "dotenv -e .env.production.local -- prisma db seed",
     "prisma:generate": "prisma generate",
     "prisma:validate": "dotenv -e .env.local -- prisma validate",
@@ -24,6 +28,7 @@
     "prisma:seed": "npm run db:seed:local"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "dotenv": "^17.4.2",
@@ -32,7 +37,8 @@
     "pg": "^8.22.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.1.0",

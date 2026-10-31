@@ -23,6 +23,7 @@ import {
   updateBudgetGroupName
 } from "@/lib/budget";
 import { prisma } from "@/lib/db";
+import { loginReturnTo } from "@/lib/login-return-to";
 
 function getString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -38,9 +39,15 @@ function redirectWithError(path: string, error: unknown): never {
 export async function loginAction(formData: FormData) {
   const username = getString(formData, "username").trim();
   const password = getString(formData, "password");
+  const returnTo = loginReturnTo(getString(formData, "returnTo"));
+  const loginError = (message: string): never => {
+    const params = new URLSearchParams({ error: message });
+    if (returnTo !== "/budget") params.set("returnTo", returnTo);
+    redirect(`/login?${params}`);
+  };
 
   if (!username || !password) {
-    redirect("/login?error=Enter%20your%20username%20and%20password.");
+    loginError("Enter your username and password.");
   }
 
   const user = await prisma.user.findUnique({
@@ -48,12 +55,12 @@ export async function loginAction(formData: FormData) {
   });
 
   if (!user || !verifyPassword(password, user.salt, user.passwordHash)) {
-    redirect("/login?error=Invalid%20username%20or%20password.");
+    return loginError("Invalid username or password.");
   }
 
   await destroySession();
   await createSession(user.id);
-  redirect("/budget");
+  redirect(returnTo);
 }
 
 export async function logoutAction() {
@@ -146,6 +153,9 @@ export async function updateUserAction(formData: FormData) {
       ...(passwordData
         ? [
             prisma.session.deleteMany({
+              where: { userId }
+            }),
+            prisma.mcpAuthorizationCode.deleteMany({
               where: { userId }
             })
           ]

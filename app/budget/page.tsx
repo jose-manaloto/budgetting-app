@@ -48,6 +48,9 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
       <header className="app-nav">
         <Brand href="/" />
         <AppHeaderActions>
+          <LoadingLink className="button button-secondary button-small" href="/budget/connections">
+            AI connections
+          </LoadingLink>
           {canManageUsers ? (
             <>
               <CreateGroupModal
