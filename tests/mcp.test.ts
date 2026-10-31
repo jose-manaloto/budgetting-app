@@ -213,6 +213,116 @@ test("read-only servers omit and reject write tools", async (t) => {
   assert.equal((await client.callTool({ name: "delete_transaction", arguments: { groupId: "group", transactionId: "expense" } })).isError, true);
 });
 
+test("group management tools require an admin and write authorization", async (t) => {
+  const groupTools = ["create_budget_group", "update_budget_group", "set_budget_group_archived"];
+  const adminReadOnly = await clientFor(t, { admin: true });
+  const readTools = (await adminReadOnly.listTools()).tools.map(({ name }) => name);
+  assert.ok(readTools.includes("list_budget_users"));
+  assert.ok(groupTools.every((name) => !readTools.includes(name)));
+  const regularWriter = await clientFor(t, { allowWrites: true });
+  const regularTools = (await regularWriter.listTools()).tools.map(({ name }) => name);
+  assert.ok(!regularTools.includes("list_budget_users"));
+  assert.ok(groupTools.every((name) => !regularTools.includes(name)));
+  assert.equal((await regularWriter.callTool({ name: "create_budget_group", arguments: { name: "Border Road", memberIds: ["alice"] } })).isError, true);
+  const adminWriter = await clientFor(t, { admin: true, allowWrites: true });
+  const adminTools = (await adminWriter.listTools()).tools.map(({ name }) => name);
+  assert.ok(groupTools.every((name) => adminTools.includes(name)));
+});
+
+test("admins can look up initial group members using only public user fields", async (t) => {
+  const find = mock.method(prisma.user, "findMany", async () => [{ id: "olivia", username: "Olivia", role: Role.USER }]);
+  const client = await clientFor(t, { admin: true });
+  const result = await client.callTool({ name: "list_budget_users", arguments: { usernameSearch: "Olivia" } });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(find.mock.calls[0].arguments[0], {
+    where: { username: { contains: "Olivia", mode: "insensitive" } },
+    select: { id: true, username: true, role: true }, orderBy: { username: "asc" }, take: 50
+  });
+  assert.deepEqual(result.structuredContent, { users: [{ id: "olivia", username: "Olivia", role: Role.USER }] });
+});
+
+test("creating a group validates members, deduplicates IDs, and uses the authenticated creator", async (t) => {
+  const members = [{ id: "alice", username: "alice" }, { id: "olivia", username: "Olivia" }];
+  const find = mock.method(prisma.user, "findMany", async () => members);
+  const create = mock.method(prisma.budgetGroup, "create", async () => ({ ...group, name: "Border road 10/10–" }));
+  const changed: string[] = [];
+  const client = await clientFor(t, { admin: true, allowWrites: true, onChange: (id) => { changed.push(id); } });
+  const result = await client.callTool({ name: "create_budget_group", arguments: {
+    name: "  Border road 10/10–  ", memberIds: ["alice", "olivia", "alice"], createdByUserId: "someone-else"
+  } });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(find.mock.calls[0].arguments[0]?.where, { id: { in: ["alice", "olivia"] } });
+  const args = create.mock.calls[0].arguments[0];
+  assert.ok(args);
+  assert.deepEqual(args.data, {
+    name: "Border road 10/10–", createdByUserId: "alice",
+    members: { create: [{ userId: "alice", role: Role.SUPERUSER }, { userId: "olivia", role: Role.USER }] }
+  });
+  assert.deepEqual(result.structuredContent, { group: { ...group, name: "Border road 10/10–", members } });
+  assert.deepEqual(changed, ["group"]);
+});
+
+test("unknown group members and invalid group input cannot create a group", async (t) => {
+  mock.method(prisma.user, "findMany", async () => [{ id: "alice", username: "alice" }]);
+  const create = mock.method(prisma.budgetGroup, "create", async () => { throw new Error("Must not create"); });
+  const client = await clientFor(t, { admin: true, allowWrites: true });
+  const unknown = await client.callTool({ name: "create_budget_group", arguments: { name: "Border Road", memberIds: ["alice", "missing"] } });
+  assert.equal(unknown.isError, true);
+  assert.match(JSON.stringify(unknown.content), /Choose existing users/);
+  for (const args of [{ name: " ", memberIds: ["alice"] }, { name: "Border Road", memberIds: [] }]) {
+    assert.equal((await client.callTool({ name: "create_budget_group", arguments: args })).isError, true);
+  }
+  assert.equal(create.mock.callCount(), 0);
+});
+
+test("renaming an archived group preserves its archive state and existing data", async (t) => {
+  const archivedAt = new Date("2026-10-01T00:00:00Z");
+  mock.method(prisma.budgetGroup, "findFirst", async () => ({ ...group, archivedAt }));
+  const update = mock.method(prisma.budgetGroup, "update", async () => ({ ...group, name: "Border Road", archivedAt }));
+  const changed: string[] = [];
+  const client = await clientFor(t, { admin: true, allowWrites: true, onChange: (id) => { changed.push(id); } });
+  const result = await client.callTool({ name: "update_budget_group", arguments: { groupId: "group", name: "  Border Road  " } });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(update.mock.calls[0].arguments[0], { where: { id: "group" }, data: { name: "Border Road" } });
+  assert.deepEqual(changed, ["group"]);
+});
+
+test("archive and reopen preserve a group's members and transactions", async (t) => {
+  let archivedAt: Date | null = null;
+  mock.method(prisma.budgetGroup, "findFirst", async () => ({ ...group, archivedAt }));
+  const update = mock.method(prisma.budgetGroup, "update", async () => ({ ...group, archivedAt }));
+  const client = await clientFor(t, { admin: true, allowWrites: true });
+  let result = await client.callTool({ name: "set_budget_group_archived", arguments: { groupId: "group", archived: true } });
+  assert.equal(result.isError, undefined);
+  const firstUpdate = update.mock.calls[0].arguments[0];
+  assert.ok(firstUpdate);
+  assert.ok(firstUpdate.data.archivedAt instanceof Date);
+  assert.deepEqual(firstUpdate.where, { id: "group" });
+  assert.deepEqual(Object.keys(firstUpdate.data), ["archivedAt"]);
+  archivedAt = firstUpdate.data.archivedAt;
+  result = await client.callTool({ name: "set_budget_group_archived", arguments: { groupId: "group", archived: true } });
+  assert.equal(result.isError, undefined);
+  assert.equal(update.mock.callCount(), 1);
+  result = await client.callTool({ name: "set_budget_group_archived", arguments: { groupId: "group", archived: false } });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(update.mock.calls[1].arguments[0], { where: { id: "group" }, data: { archivedAt: null } });
+});
+
+test("missing groups cannot be renamed or archived", async (t) => {
+  mock.method(prisma.budgetGroup, "findFirst", async () => null);
+  const update = mock.method(prisma.budgetGroup, "update", async () => { throw new Error("Must not update"); });
+  const client = await clientFor(t, { admin: true, allowWrites: true });
+  for (const tool of [
+    { name: "update_budget_group", arguments: { groupId: "missing", name: "Border Road" } },
+    { name: "set_budget_group_archived", arguments: { groupId: "missing", archived: true } }
+  ]) {
+    const result = await client.callTool(tool);
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result.content), /not found or access denied/);
+  }
+  assert.equal(update.mock.callCount(), 0);
+});
+
 test("group listing preserves the shared membership filter and returns only public user fields", async (t) => {
   const findGroups = mock.method(prisma.budgetGroup, "findMany", async () => [{
     ...group,

@@ -72,6 +72,10 @@ When writes are enabled, the initial OAuth challenge includes both scopes so cli
 | `list_budget_groups` | Accessible groups, archive status, member IDs/usernames, and transaction counts. |
 | `get_budget_overview` | Members, transactions and split IDs, balances, settlements, and current-user totals. Supports `page`, `limit` (5 or 10), `filter` (`all`, `paid`, `unpaid`), `descriptionSearch`, and `amountSearch`. |
 | `get_monthly_overview` | Current user's total share this Auckland calendar month and five most recent transactions. |
+| `list_budget_users` | Admin only. Find existing member IDs by username, even before a group exists. Returns public user fields only. |
+| `create_budget_group` | Admin only. Create an active group with selected existing members. Requires writes. |
+| `update_budget_group` | Admin only. Rename a group while preserving its members and transactions. Requires writes. |
+| `set_budget_group_archived` | Admin only. Archive (`archived=true`) or reopen (`archived=false`) a group without deleting its transactions. Requires writes. |
 | `create_transaction` | Create an expense with percentage splits. Requires writes. |
 | `update_transaction` | Replace an unpaid expense's details and splits. Requires writes. |
 | `set_split_paid` | Set a single split's payment status. Requires writes. |
@@ -80,7 +84,20 @@ When writes are enabled, the initial OAuth challenge includes both scopes so cli
 
 All monetary results ending in `Cents` are integer NZD cents. For transaction creation and updates, `amount` is a decimal NZD dollar string such as `"12.50"`, and `transactionDate` is a valid `YYYY-MM-DD` date in `Pacific/Auckland`. Split percentages must be whole numbers totaling 100, with no duplicate users. Payers and split participants must be members of the group. Read a group overview to obtain IDs before changing data.
 
-Set `MCP_ALLOW_WRITES="1"` to expose write tools; `"true"` is also supported. Use `"0"` or `"false"` to disable writes. Missing or other values leave writes disabled. Write tools reuse the app's validation and access checks: archived groups cannot be changed, fully paid transactions cannot be edited, and a payer's split stays paid. Updating a transaction requires every field except `receiptItems`; omitting that field clears existing receipt items. Tool annotations describe read, write, and destructive operations for clients, and successful changes invalidate the app's budget pages.
+Set `MCP_ALLOW_WRITES="1"` to expose write tools; `"true"` is also supported. Use `"0"` or `"false"` to disable writes. Missing or other values leave writes disabled. Write tools reuse the app's validation and access checks: transactions in archived groups cannot be changed, fully paid transactions cannot be edited, and a payer's split stays paid. Updating a transaction requires every field except `receiptItems`; omitting that field clears existing receipt items. Tool annotations describe read, write, and destructive operations for clients, and successful changes invalidate the app's budget pages.
+
+Group management tools follow Nudget's admin permissions: only a superuser's connection can list all users, create groups, rename groups, or change archive status. Group write tools also require `budget:write` scope and `MCP_ALLOW_WRITES=1`. Archived groups can still be renamed or reopened by an admin; their transaction changes remain blocked.
+
+To create the Border Road group, sign in as an admin, call `list_budget_users` to get your ID and Olivia's ID, and then call `create_budget_group` with:
+
+```json
+{
+  "name": "Border road 10/10–",
+  "memberIds": ["your-user-id", "olivia-user-id"]
+}
+```
+
+Use the returned group ID and member IDs with `create_transaction`, supplying two splits of 50 percent each and your user ID as `paidByUserId`. Refresh your MCP client's tool list after deploying these tools; existing tokens with write scope do not need new permissions for group management.
 
 Example arguments for `create_transaction`:
 

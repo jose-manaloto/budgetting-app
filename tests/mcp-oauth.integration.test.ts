@@ -4,10 +4,11 @@ import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { Client as PgClient } from "pg";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Role } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { OAuthClientInformationMixed, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { loginReturnTo } from "@/lib/login-return-to";
@@ -267,6 +268,53 @@ test("OAuth authorization and refresh against isolated PostgreSQL tables", { ski
       assert.notEqual(tokens.access_token, previous);
     } finally {
       await client.close();
+    }
+  });
+
+  await t.test("an admin can create a group, add a 50/50 expense, rename, archive, and reopen it", async () => {
+    const adminUser = await database.user.update({ where: { id: user.id }, data: { role: Role.SUPERUSER } });
+    const olivia = await database.user.create({ data: { username: "Olivia", passwordHash: "unused", salt: "unused" } });
+    const { createBudgetMcpServer } = await import("@/lib/mcp/server");
+    const changed: string[] = [];
+    const server = createBudgetMcpServer({ user: adminUser, allowWrites: true, onChange: (id) => { changed.push(id); } });
+    const client = new Client({ name: "group-management-test", version: "1.0.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(serverTransport);
+      await client.connect(clientTransport);
+      const toolNames = (await client.listTools()).tools.map(({ name }) => name);
+      for (const name of ["list_budget_users", "create_budget_group", "update_budget_group", "set_budget_group_archived"]) {
+        assert.ok(toolNames.includes(name));
+      }
+      const lookup = await client.callTool({ name: "list_budget_users", arguments: { usernameSearch: "olivia" } });
+      assert.deepEqual(lookup.structuredContent, { users: [{ id: olivia.id, username: "Olivia", role: Role.USER }] });
+      const created = await client.callTool({ name: "create_budget_group", arguments: {
+        name: "Border road 10/10–", memberIds: [user.id, olivia.id]
+      } });
+      assert.equal(created.isError, undefined);
+      const groupId = (created.structuredContent as { group: { id: string } }).group.id;
+      const expense = {
+        groupId, description: "Shared groceries", amount: "42.50", transactionDate: "2026-11-01", paidByUserId: user.id,
+        splits: [{ userId: user.id, percentage: 50 }, { userId: olivia.id, percentage: 50 }]
+      };
+      assert.equal((await client.callTool({ name: "create_transaction", arguments: expense })).isError, undefined);
+      assert.equal((await client.callTool({ name: "update_budget_group", arguments: { groupId, name: "Border Road" } })).isError, undefined);
+      assert.equal((await database.budgetGroup.findUniqueOrThrow({ where: { id: groupId } })).name, "Border Road");
+      assert.equal((await client.callTool({ name: "set_budget_group_archived", arguments: { groupId, archived: true } })).isError, undefined);
+      const originalArchive = (await database.budgetGroup.findUniqueOrThrow({ where: { id: groupId } })).archivedAt;
+      assert.ok(originalArchive);
+      assert.equal((await client.callTool({ name: "create_transaction", arguments: expense })).isError, true);
+      assert.equal((await client.callTool({ name: "set_budget_group_archived", arguments: { groupId, archived: true } })).isError, undefined);
+      assert.equal((await database.budgetGroup.findUniqueOrThrow({ where: { id: groupId } })).archivedAt?.getTime(), originalArchive.getTime());
+      assert.equal((await client.callTool({ name: "set_budget_group_archived", arguments: { groupId, archived: false } })).isError, undefined);
+      assert.equal((await client.callTool({ name: "create_transaction", arguments: expense })).isError, undefined);
+      assert.equal(await database.budgetGroupMember.count({ where: { groupId } }), 2);
+      assert.equal(await database.transaction.count({ where: { groupId } }), 2);
+      assert.ok(changed.includes(groupId));
+    } finally {
+      await client.close();
+      await server.close();
+      await database.user.update({ where: { id: user.id }, data: { role: Role.USER } });
     }
   });
 

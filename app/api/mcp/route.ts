@@ -43,6 +43,7 @@ async function handleRequest(request: Request) {
       onChange(groupId) {
         revalidatePath("/budget");
         revalidatePath(`/budget/groups/${groupId}`);
+        revalidatePath(`/budget/groups/${groupId}/members`);
       }
     });
     const transport = new WebStandardStreamableHTTPServerTransport({
