@@ -20,12 +20,78 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  sessions            Session[]
-  createdGroups       BudgetGroup[] @relation("CreatedGroups")
-  groupMemberships    BudgetGroupMember[]
-  paidTransactions    Transaction[] @relation("PaidBy")
-  createdTransactions Transaction[] @relation("CreatedBy")
-  splits              TransactionSplit[]
+  sessions              Session[]
+  createdGroups         BudgetGroup[]          @relation("CreatedGroups")
+  groupMemberships      BudgetGroupMember[]
+  paidTransactions      Transaction[]          @relation("PaidBy")
+  createdTransactions   Transaction[]          @relation("CreatedBy")
+  splits                TransactionSplit[]
+  mcpAuthorizationCodes McpAuthorizationCode[]
+  mcpGrants             McpGrant[]
+}
+
+model McpOAuthClient {
+  id           String   @id @default(cuid())
+  name         String
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  authorizationCodes McpAuthorizationCode[]
+  grants             McpGrant[]
+}
+
+model McpAuthorizationCode {
+  id            String    @id @default(cuid())
+  codeHash      String    @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  resource      String
+  scope         String
+  expiresAt     DateTime
+  consumedAt    DateTime?
+
+  client McpOAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grant  McpGrant?
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model McpGrant {
+  id                  String    @id @default(cuid())
+  clientId            String
+  userId              String
+  authorizationCodeId String    @unique
+  resource            String
+  scope               String
+  accessTokenHash     String    @unique
+  accessExpiresAt     DateTime
+  refreshExpiresAt    DateTime
+  revokedAt           DateTime?
+  createdAt           DateTime  @default(now())
+
+  client            McpOAuthClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorizationCode McpAuthorizationCode @relation(fields: [authorizationCodeId], references: [id], onDelete: Cascade)
+  refreshTokens     McpRefreshToken[]
+
+  @@index([userId])
+  @@index([refreshExpiresAt])
+}
+
+model McpRefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  grantId   String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  grant McpGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId])
 }
 
 model Session {
@@ -43,12 +109,12 @@ model Session {
 }
 
 model BudgetGroup {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   name            String
   archivedAt      DateTime?
   createdByUserId String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   createdBy    User                @relation("CreatedGroups", fields: [createdByUserId], references: [id])
   members      BudgetGroupMember[]

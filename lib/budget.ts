@@ -20,6 +20,8 @@ type BudgetActor = {
   role: Role;
 };
 
+export class BudgetError extends Error {}
+
 const aucklandTimeZone = "Pacific/Auckland";
 
 export type SplitInput = {
@@ -106,7 +108,7 @@ export function dollarsToCents(amount: string) {
   const normalized = amount.trim();
 
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
-    throw new Error("Enter a valid amount with up to two decimal places.");
+    throw new BudgetError("Enter a valid amount with up to two decimal places.");
   }
 
   const [dollars, cents = ""] = normalized.split(".");
@@ -147,7 +149,7 @@ export function parseAucklandDateInput(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
 
   if (!match) {
-    throw new Error("Enter a valid transaction date.");
+    throw new BudgetError("Enter a valid transaction date.");
   }
 
   const [, year, month, day] = match;
@@ -160,7 +162,7 @@ export function parseAucklandDateInput(value: string) {
   const offsetMatch = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(offset);
 
   if (!offsetMatch) {
-    throw new Error("Could not resolve Auckland timezone offset.");
+    throw new BudgetError("Could not resolve Auckland timezone offset.");
   }
 
   const [, sign, hours, minutes = "0"] = offsetMatch;
@@ -267,17 +269,17 @@ export function isEvenSplit(splits: { percentage: number }[]) {
 
 export function validateSplits(splits: SplitInput[]) {
   if (splits.length === 0) {
-    throw new Error("Add at least one split.");
+    throw new BudgetError("Add at least one split.");
   }
 
   const seen = new Set<string>();
   const total = splits.reduce((sum, split) => {
     if (seen.has(split.userId)) {
-      throw new Error("Each user can only appear once per split.");
+      throw new BudgetError("Each user can only appear once per split.");
     }
 
     if (!Number.isInteger(split.percentage) || split.percentage < 0 || split.percentage > 100) {
-      throw new Error("Split percentages must be whole numbers from 0 to 100.");
+      throw new BudgetError("Split percentages must be whole numbers from 0 to 100.");
     }
 
     seen.add(split.userId);
@@ -285,7 +287,7 @@ export function validateSplits(splits: SplitInput[]) {
   }, 0);
 
   if (total !== 100) {
-    throw new Error("Split percentages must total 100%.");
+    throw new BudgetError("Split percentages must total 100%.");
   }
 }
 
@@ -352,8 +354,8 @@ export async function getBudgetGroupsForUser(user: BudgetActor) {
   });
 }
 
-export async function requireBudgetGroupAccess(groupId: string, user: BudgetActor) {
-  const group = await prisma.budgetGroup.findFirst({
+export async function findBudgetGroupForUser(groupId: string, user: BudgetActor) {
+  return prisma.budgetGroup.findFirst({
     where:
       user.role === Role.SUPERUSER
         ? { id: groupId }
@@ -372,6 +374,10 @@ export async function requireBudgetGroupAccess(groupId: string, user: BudgetActo
       createdByUserId: true
     }
   });
+}
+
+export async function requireBudgetGroupAccess(groupId: string, user: BudgetActor) {
+  const group = await findBudgetGroupForUser(groupId, user);
 
   if (!group) {
     redirect(`/budget?error=${encodeURIComponent("You do not have access to this budget group.")}`);
@@ -384,7 +390,7 @@ export async function requireBudgetGroupNotArchived(groupId: string, user: Budge
   const group = await requireBudgetGroupAccess(groupId, user);
 
   if (isBudgetGroupArchived(group.archivedAt)) {
-    throw new Error("This budget group is archived.");
+    throw new BudgetError("This budget group is archived.");
   }
 
   return group;
@@ -392,7 +398,7 @@ export async function requireBudgetGroupNotArchived(groupId: string, user: Budge
 
 export async function setBudgetGroupArchivedState(groupId: string, shouldArchive: boolean, actor: BudgetActor) {
   if (actor.role !== Role.SUPERUSER) {
-    throw new Error("Only admins can archive or unarchive budget groups.");
+    throw new BudgetError("Only admins can archive or unarchive budget groups.");
   }
 
   await requireBudgetGroupAccess(groupId, actor);
@@ -674,7 +680,7 @@ export async function createBudgetGroup(input: {
 
 export async function updateBudgetGroupName(groupId: string, name: string, actor: BudgetActor) {
   if (actor.role !== Role.SUPERUSER) {
-    throw new Error("Only admins can rename budget groups.");
+    throw new BudgetError("Only admins can rename budget groups.");
   }
   await requireBudgetGroupAccess(groupId, actor);
 
@@ -725,11 +731,11 @@ export async function removeBudgetGroupMember(groupId: string, userId: string, a
   ]);
 
   if (memberCount <= 1) {
-    throw new Error("Keep at least one member in a budget group.");
+    throw new BudgetError("Keep at least one member in a budget group.");
   }
 
   if (hasTransactions) {
-    throw new Error("This member is used by existing transactions and cannot be removed.");
+    throw new BudgetError("This member is used by existing transactions and cannot be removed.");
   }
 
   return prisma.budgetGroupMember.delete({
@@ -779,12 +785,12 @@ export async function createTransaction(input: {
   const memberIds = new Set(members.map((member) => member.userId));
 
   if (!memberIds.has(input.paidByUserId)) {
-    throw new Error("Choose a valid payer.");
+    throw new BudgetError("Choose a valid payer.");
   }
 
   for (const split of input.splits) {
     if (!memberIds.has(split.userId)) {
-      throw new Error("Splits can only include members of this budget group.");
+      throw new BudgetError("Splits can only include members of this budget group.");
     }
   }
 
@@ -820,7 +826,7 @@ export async function importAsbCharges(input: {
   charges: Array<{ date: string; description: string; amountCents: number }>;
 }) {
   if (input.charges.length === 0 || input.charges.length > 2000) {
-    throw new Error("Import between 1 and 2,000 statement charges at a time.");
+    throw new BudgetError("Import between 1 and 2,000 statement charges at a time.");
   }
   validateSplits(input.splits);
   await requireBudgetGroupNotArchived(input.groupId, input.actor);
@@ -831,18 +837,18 @@ export async function importAsbCharges(input: {
   });
   const memberIds = new Set(members.map((member) => member.userId));
   if (!memberIds.has(input.paidByUserId)) {
-    throw new Error("Choose a valid payer.");
+    throw new BudgetError("Choose a valid payer.");
   }
   if (input.splits.some((split) => !memberIds.has(split.userId))) {
-    throw new Error("Splits can only include members of this budget group.");
+    throw new BudgetError("Splits can only include members of this budget group.");
   }
 
   const charges = input.charges.map((charge) => {
     if (charge.description.trim().length < 2 || charge.description.length > 180) {
-      throw new Error("Each statement charge needs a description of 2 to 180 characters.");
+      throw new BudgetError("Each statement charge needs a description of 2 to 180 characters.");
     }
     if (!Number.isInteger(charge.amountCents) || charge.amountCents <= 0 || charge.amountCents > 100_000_000) {
-      throw new Error("Each statement charge must have a valid positive amount.");
+      throw new BudgetError("Each statement charge must have a valid positive amount.");
     }
     return {
       date: charge.date,
@@ -946,12 +952,12 @@ export async function updateTransaction(input: {
   });
 
   if (!existing || existing.groupId !== input.groupId) {
-    throw new Error("Transaction not found.");
+    throw new BudgetError("Transaction not found.");
   }
 
   const hasUnpaidSplit = existing.splits.some((split) => !split.isPaid);
   if (!hasUnpaidSplit) {
-    throw new Error("Paid transactions cannot be edited.");
+    throw new BudgetError("Paid transactions cannot be edited.");
   }
 
   const members = await prisma.budgetGroupMember.findMany({
@@ -961,12 +967,12 @@ export async function updateTransaction(input: {
   const memberIds = new Set(members.map((member) => member.userId));
 
   if (!memberIds.has(input.paidByUserId)) {
-    throw new Error("Choose a valid payer.");
+    throw new BudgetError("Choose a valid payer.");
   }
 
   for (const split of input.splits) {
     if (!memberIds.has(split.userId)) {
-      throw new Error("Splits can only include members of this budget group.");
+      throw new BudgetError("Splits can only include members of this budget group.");
     }
   }
 
@@ -1012,13 +1018,13 @@ export async function setSplitPaid(splitId: string, isPaid: boolean, user: Budge
   });
 
   if (!split) {
-    throw new Error("Split not found.");
+    throw new BudgetError("Split not found.");
   }
 
   await requireBudgetGroupNotArchived(split.transaction.groupId, user);
 
   if (!isPaid && split.userId === split.transaction.paidByUserId) {
-    throw new Error("The payer's share stays marked paid.");
+    throw new BudgetError("The payer's share stays marked paid.");
   }
 
   return prisma.transactionSplit.update({
@@ -1039,7 +1045,7 @@ export async function settleAllSplits(groupId: string, user: BudgetActor) {
   });
 
   if (result.count === 0) {
-    throw new Error("Everyone is already settled.");
+    throw new BudgetError("Everyone is already settled.");
   }
 
   return result;
@@ -1052,7 +1058,7 @@ export async function setTransactionSplitsPaid(transactionId: string, isPaid: bo
   });
 
   if (!transaction) {
-    throw new Error("Transaction not found.");
+    throw new BudgetError("Transaction not found.");
   }
 
   await requireBudgetGroupNotArchived(transaction.groupId, user);
@@ -1082,7 +1088,7 @@ export async function deleteTransaction(transactionId: string, user: BudgetActor
   });
 
   if (!transaction) {
-    throw new Error("Transaction not found.");
+    throw new BudgetError("Transaction not found.");
   }
 
   await requireBudgetGroupNotArchived(transaction.groupId, user);
